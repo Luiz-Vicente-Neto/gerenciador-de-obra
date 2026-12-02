@@ -2,14 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  Camera,
-  CheckCircle2,
-  HardHat,
+  ArrowRight,
+  BookOpen,
+  Compass,
   Layers,
   Loader2,
-  PlayCircle,
-  ShieldCheck,
-  Wallet,
+  Package,
+  Play,
+  ReceiptText,
 } from "lucide-react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/Badge";
@@ -49,7 +49,7 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
           onAuthSuccess();
         } else {
           setInfoMessage(
-            "Conta criada! Confira seu e-mail para confirmar o cadastro e depois faça login."
+            "Cadastro registrado. Confirme o link enviado ao seu e-mail para acessar."
           );
           setAuthTab("login");
         }
@@ -63,167 +63,169 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-50 lg:grid lg:grid-cols-12">
-      {/* Painel editorial / apresentação */}
-      <section className="relative flex flex-col justify-between overflow-hidden bg-slate-900 px-6 py-10 text-white lg:col-span-6 lg:px-12 lg:py-14 xl:col-span-7">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-orange-600/25 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-amber-500/15 blur-3xl"
-        />
+    <div className="min-h-dvh bg-[#F7F6F2] text-[#18181B] lg:grid lg:grid-cols-12">
+      {/* Coluna esquerda — Prancha técnica / Especificação do sistema */}
+      <section className="flex flex-col justify-between border-b border-[#E4E2DD] bg-[#EFECE6] px-6 py-8 lg:col-span-6 lg:border-r lg:border-b-0 lg:px-12 lg:py-12 xl:col-span-7">
+        <div className="flex items-center justify-between border-b border-[#D6D3CD] pb-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#18181B] text-[#F7F6F2]">
+              <Compass className="h-5 w-5" strokeWidth={1.75} />
+            </div>
+            <div>
+              <span className="block text-base font-bold tracking-[-0.02em] text-[#18181B]">
+                ObraTrack
+              </span>
+              <span className="font-data block text-[11px] text-[#52525B]">
+                SISTEMA DE GESTÃO DE OBRA • REV. 04
+              </span>
+            </div>
+          </div>
 
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-600 shadow-lg shadow-orange-950/40">
-            <HardHat className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <span className="text-xl font-bold tracking-tight">ObraTrack</span>
-            <p className="text-xs text-slate-400">Gerenciador de Obra Residencial</p>
-          </div>
+          <span className="font-data hidden rounded border border-[#D6D3CD] bg-[#F7F6F2] px-2.5 py-1 text-[11px] font-medium text-[#52525B] sm:inline-block">
+            PWA • MOBILE &amp; DESKTOP
+          </span>
         </div>
 
-        <div className="relative z-10 my-10 max-w-xl">
-          <Badge variant="brand" className="mb-4 border-orange-500/40 bg-orange-500/15 text-orange-200">
-            PWA instalável • Celular &amp; Desktop
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Controle cada centavo e cada fase da construção da sua casa.
+        <div className="my-10 max-w-2xl">
+          <p className="font-data text-xs font-semibold tracking-wider text-[#EA580C] uppercase">
+            Caderno de Controle de Canteiro
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#18181B] sm:text-4xl">
+            Orçamento, etapas físicas, insumos e diário da construção em uma única prancha.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-300">
-            Registre compras direto no canteiro de obras, fotografe notas fiscais, acompanhe
-            parcelas a vencer e compare o orçamento previsto com o realizado em tempo real.
+          <p className="mt-4 text-sm leading-relaxed text-[#52525B]">
+            Projetado para leitura rápida no canteiro e fechamento de contas no escritório.
+            Acompanhe previsto vs. realizado por etapa, parcelas a vencer, comparativo de cotações
+            e histórico fotográfico com controle de acesso por obra.
           </p>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {/* Grid técnico 2x2 com divisórias 1px */}
+          <div className="mt-8 grid border border-[#D6D3CD] bg-white sm:grid-cols-2">
             {[
               {
-                icon: Wallet,
-                title: "Previsto vs. Realizado",
-                desc: "Saiba na hora quanto já foi pago, o que falta pagar e onde o orçamento está estourando.",
+                code: "01",
+                icon: ReceiptText,
+                title: "Controle Orçamentário",
+                desc: "Previsto vs. realizado, fluxo de parcelas, anexo de notas fiscais e exportação CSV.",
               },
               {
-                icon: Camera,
-                title: "Recibos no Canteiro",
-                desc: "Anexe fotos de notas fiscais e comprovantes PIX direto pela câmera do celular.",
-              },
-              {
+                code: "02",
                 icon: Layers,
-                title: "Fases da Construção",
-                desc: "Template residencial com 10 etapas editáveis e acompanhamento percentual do avanço.",
+                title: "Cronograma por Etapas",
+                desc: "10 fases residenciais configuráveis com avanço físico ponderado e alerta de estouro.",
               },
               {
-                icon: ShieldCheck,
-                title: "Nuvem com Supabase RLS",
-                desc: "Dados protegidos no PostgreSQL com backup automático e pronto para compartilhar.",
+                code: "03",
+                icon: Package,
+                title: "Insumos & Cotações",
+                desc: "Comparativo de fornecedores com frete, cálculo de economia e conversão direta em gasto.",
               },
-            ].map((item) => (
+              {
+                code: "04",
+                icon: BookOpen,
+                title: "Diário & Compartilhamento",
+                desc: "Registros de visita, checklist de pendências, galeria por etapa e equipe via RLS.",
+              },
+            ].map((item, idx) => (
               <div
-                key={item.title}
-                className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
+                key={item.code}
+                className={`p-4 ${idx % 2 === 0 ? "sm:border-r sm:border-[#E4E2DD]" : ""} ${
+                  idx < 2 ? "border-b border-[#E4E2DD]" : ""
+                } ${idx === 2 ? "border-b border-[#E4E2DD] sm:border-b-0" : ""}`}
               >
-                <item.icon className="mb-2 h-5 w-5 text-orange-400" />
-                <h2 className="text-sm font-semibold text-white">{item.title}</h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-300">{item.desc}</p>
+                <div className="flex items-center justify-between">
+                  <item.icon className="h-4 w-4 text-[#EA580C]" strokeWidth={1.75} />
+                  <span className="font-data text-[11px] font-medium text-[#52525B]">
+                    MOD.{item.code}
+                  </span>
+                </div>
+                <h2 className="mt-2.5 text-sm font-semibold text-[#18181B]">{item.title}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#52525B]">{item.desc}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-4 text-xs text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            Exportação para Excel (CSV)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            Controle de Parcelamentos
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            Código aberto em Next.js + Supabase
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D6D3CD] pt-4 text-xs text-[#52525B]">
+          <span className="font-data">NEXT.JS 15 • TYPESCRIPT • POSTGRESQL RLS</span>
+          <span className="font-data">MODO CLARO DE ALTO CONTRASTE</span>
         </div>
       </section>
 
-      {/* Painel de acesso */}
+      {/* Coluna direita — Acesso */}
       <section className="flex flex-col items-center justify-center px-5 py-10 lg:col-span-6 lg:px-10 xl:col-span-5">
-        <div className="w-full max-w-md space-y-6">
-          {/* Card Modo Demonstração */}
-          <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50/70 p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-orange-950">
-                  Quer testar agora sem criar conta?
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-orange-900/80">
-                  Explore uma obra residencial completa já populada com fases, gastos, parcelas e
-                  gráficos. Todas as alterações ficam salvas localmente no seu navegador.
-                </p>
-              </div>
+        <div className="w-full max-w-md space-y-5">
+          {/* Acesso Rápido — Demonstração */}
+          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-data text-[11px] font-semibold text-[#EA580C] uppercase">
+                Ambiente de Demonstração
+              </span>
+              <Badge variant="brand">Sem cadastro</Badge>
             </div>
+            <p className="mt-2 text-sm font-semibold text-[#18181B]">
+              Abrir obra residencial de exemplo (145 m²)
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[#52525B]">
+              Ambiente pré-carregado com 10 etapas, lançamentos parcelados, cotações de materiais,
+              agenda de fornecedores e diário de canteiro salvos localmente.
+            </p>
             <button
               type="button"
               onClick={onEnterDemo}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800 active:scale-[0.99]"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C2410C]"
             >
-              <PlayCircle className="h-4 w-4" />
-              Explorar Modo Demonstração
+              <Play className="h-4 w-4" strokeWidth={1.75} />
+              Entrar no Modo Demonstração
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </div>
 
-          {/* Card Login Supabase */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-slate-900">Acesso na Nuvem (Supabase)</h2>
+          {/* Acesso Supabase */}
+          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E4E2DD] pb-3.5">
+              <h2 className="text-sm font-semibold text-[#18181B]">Acesso em Nuvem (Supabase)</h2>
               <Badge variant={supabaseReady ? "success" : "warning"}>
                 {supabaseReady ? "Conectado" : "Não configurado"}
               </Badge>
             </div>
 
             {!supabaseReady ? (
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
-                <p className="font-medium text-slate-800">
-                  Para ativar login e sincronização em nuvem:
+              <div className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#52525B]">
+                <p className="font-medium text-[#18181B]">
+                  Passos para ativar persistência em nuvem:
                 </p>
-                <ol className="mt-2 list-decimal space-y-1 pl-4">
+                <ol className="list-decimal space-y-1.5 pl-4">
+                  <li>Criar projeto PostgreSQL gratuito em supabase.com.</li>
                   <li>
-                    Crie um projeto gratuito em <strong>supabase.com</strong>.
-                  </li>
-                  <li>
-                    Execute o script em{" "}
-                    <code className="rounded bg-slate-200/70 px-1 py-0.5 text-[11px]">
-                      supabase/migrations/20261202_0001_schema_inicial.sql
+                    Executar as 3 migrações em{" "}
+                    <code className="font-data rounded border border-[#E4E2DD] bg-[#F7F6F2] px-1 py-0.5 text-[11px] text-[#18181B]">
+                      supabase/migrations/
                     </code>
                     .
                   </li>
                   <li>
-                    Preencha{" "}
-                    <code className="rounded bg-slate-200/70 px-1 py-0.5 text-[11px]">
+                    Preencher{" "}
+                    <code className="font-data rounded border border-[#E4E2DD] bg-[#F7F6F2] px-1 py-0.5 text-[11px] text-[#18181B]">
                       .env.local
                     </code>{" "}
-                    com sua URL e chave pública.
+                    com URL e chave pública.
                   </li>
                 </ol>
-                <p className="mt-2 text-slate-500">
-                  Enquanto isso, use o botão <strong>Explorar Modo Demonstração</strong> acima.
-                </p>
               </div>
             ) : (
               <>
-                <div className="mt-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+                <div className="mt-4 grid grid-cols-2 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-0.5 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => {
                       setAuthTab("login");
                       setErrorMessage(null);
                     }}
-                    className={`rounded-lg py-2 transition ${
+                    className={`rounded py-2 transition ${
                       authTab === "login"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white text-[#18181B] border border-[#E4E2DD]"
+                        : "text-[#52525B] hover:text-[#18181B]"
                     }`}
                   >
                     Entrar
@@ -234,21 +236,21 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
                       setAuthTab("signup");
                       setErrorMessage(null);
                     }}
-                    className={`rounded-lg py-2 transition ${
+                    className={`rounded py-2 transition ${
                       authTab === "signup"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white text-[#18181B] border border-[#E4E2DD]"
+                        : "text-[#52525B] hover:text-[#18181B]"
                     }`}
                   >
                     Criar conta
                   </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+                <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
                   <div>
                     <label
                       htmlFor="auth-email"
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-xs font-medium text-[#52525B]"
                     >
                       E-mail
                     </label>
@@ -258,15 +260,15 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="voce@exemplo.com"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+                      placeholder="nome@exemplo.com"
+                      className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none transition focus:border-[#EA580C]"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="auth-password"
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-xs font-medium text-[#52525B]"
                     >
                       Senha
                     </label>
@@ -277,19 +279,19 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
                       minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Mínimo de 6 caracteres"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+                      placeholder="Mínimo 6 caracteres"
+                      className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none transition focus:border-[#EA580C]"
                     />
                   </div>
 
                   {errorMessage && (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+                    <div className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
                       {errorMessage}
                     </div>
                   )}
 
                   {infoMessage && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+                    <div className="rounded-md border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-2 text-xs text-[#15803D]">
                       {infoMessage}
                     </div>
                   )}
@@ -297,10 +299,10 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-60"
                   >
-                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {authTab === "login" ? "Entrar na minha obra" : "Criar conta gratuita"}
+                    {loading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}
+                    {authTab === "login" ? "Acessar obra" : "Criar conta"}
                   </button>
                 </form>
               </>
