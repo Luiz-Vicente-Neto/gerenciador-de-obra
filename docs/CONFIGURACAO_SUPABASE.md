@@ -17,15 +17,17 @@ Este guia mostra como conectar o **ObraTrack** ao seu próprio projeto gratuito 
 
 ## Passo 2 — Executar as migrações SQL
 
-1. No painel do Supabase, abra o menu **SQL Editor**.
-2. Clique em **New query**, cole o conteúdo de [`supabase/migrations/20261202_0001_schema_inicial.sql`](../supabase/migrations/20261202_0001_schema_inicial.sql) e clique em **Run**.
-3. Em seguida, clique em **New query**, cole o conteúdo de [`supabase/migrations/20261202_0002_materiais_cotacoes.sql`](../supabase/migrations/20261202_0002_materiais_cotacoes.sql) e clique em **Run**.
+Execute os scripts na ordem abaixo no **SQL Editor** do Supabase (clicando em **New query → Run** para cada um):
+
+1. [`supabase/migrations/20261202_0001_schema_inicial.sql`](../supabase/migrations/20261202_0001_schema_inicial.sql)
+2. [`supabase/migrations/20261202_0002_materiais_cotacoes.sql`](../supabase/migrations/20261202_0002_materiais_cotacoes.sql)
+3. [`supabase/migrations/20261202_0003_diario_e_compartilhamento.sql`](../supabase/migrations/20261202_0003_diario_e_compartilhamento.sql)
 
 Os scripts criarão automaticamente:
-- Todas as tabelas do banco (`projects`, `project_members`, `phases`, `suppliers`, `expenses`, `expense_installments`, `materials`, `material_quotes`, `daily_logs`);
-- Triggers de `updated_at` e vínculo automático do proprietário na criação da obra;
+- Todas as tabelas do banco (`projects`, `project_members`, `project_invites`, `phases`, `suppliers`, `expenses`, `expense_installments`, `materials`, `material_quotes`, `daily_logs`);
+- Triggers de `updated_at`, vínculo automático do proprietário e função RPC `accept_my_project_invites()` para aceite automático de convites;
 - Políticas de **Row Level Security (RLS)** para proteção dos dados;
-- O bucket privado **`receipts`** no Storage para upload de fotos de notas fiscais e recibos (até 10 MB por arquivo).
+- Os buckets privados **`receipts`** (notas fiscais/recibos) e **`obra-photos`** (fotos da evolução da obra) no Storage (até 10 MB por arquivo).
 
 ---
 

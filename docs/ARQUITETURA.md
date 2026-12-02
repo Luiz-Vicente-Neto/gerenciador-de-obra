@@ -21,7 +21,7 @@ flowchart TB
     subgraph Nuvem ["Supabase Cloud"]
         Auth["Supabase Auth (JWT)"]
         PG["PostgreSQL + Row Level Security"]
-        Storage["Supabase Storage (Bucket privado receipts)"]
+        Storage["Supabase Storage (Buckets privados receipts e obra-photos)"]
     end
 
     UI --> Repo
@@ -66,6 +66,7 @@ flowchart TB
 ```mermaid
 erDiagram
     PROJECTS ||--o{ PROJECT_MEMBERS : "possui"
+    PROJECTS ||--o{ PROJECT_INVITES : "convida"
     PROJECTS ||--o{ PHASES : "organiza"
     PROJECTS ||--o{ SUPPLIERS : "cadastra"
     PROJECTS ||--o{ EXPENSES : "registra"
@@ -92,6 +93,7 @@ erDiagram
     ├── components/
     │   ├── auth/                   # Tela de login, cadastro e acesso ao modo demo
     │   ├── dashboard/              # Cards KPI, gráficos Recharts e alertas de vencimento
+    │   ├── diary/                  # Diário de obra, checklist de pendências e galeria com lightbox
     │   ├── expenses/               # Extrato, filtros, modal de lançamento rápido e recibo
     │   ├── materials/              # Lista de materiais, comparativo de cotações e conversão em gasto
     │   ├── phases/                 # Gestão de etapas da obra, orçamento e progresso

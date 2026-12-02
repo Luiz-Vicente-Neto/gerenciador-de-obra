@@ -12,7 +12,7 @@ Aplicativo **PWA (Progressive Web App)** desenvolvido para gerenciar construçõ
 
 ---
 
-## Funcionalidades (MVP)
+## Funcionalidades
 
 - **Dashboard Financeiro da Obra**
   - Indicadores em tempo real: **Orçamento Total**, **Total Pago**, **A Pagar (Comprometido)** e **Saldo Disponível**.
@@ -36,8 +36,11 @@ Aplicativo **PWA (Progressive Web App)** desenvolvido para gerenciar construçõ
   - Botão **Lançar gasto** que converte a compra direto em lançamento financeiro pré-preenchido e vincula ao material.
 - **Fornecedores e Mão de Obra**
   - Agenda de depósitos, pedreiros, eletricistas e prestadores com atalho direto para **WhatsApp**, cópia em 1 clique da **chave PIX** e total gasto consolidado por parceiro.
-- **Segurança & Multiusuário**
-  - Integração pronta com **Supabase Auth**, **PostgreSQL com Row Level Security (RLS)** e **Storage privado** para comprovantes.
+- **Diário de Obra e Galeria de Fotos**
+  - Linha do tempo com data, clima, número de trabalhadores, anotações da visita e **checklist interativo de pendências**.
+  - Upload múltiplo de fotos (armazenadas no bucket privado `obra-photos`) com **Galeria de Evolução** filtrável por fase e visualização em lightbox.
+- **Segurança & Compartilhamento Colaborativo**
+  - Convite por e-mail com controle de papéis (**Proprietário**, **Editor** e **Visualizador**), aceite automático via função RPC no Supabase e isolamento garantido por **Row Level Security (RLS)**.
 
 ---
 
@@ -98,6 +101,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 - [Guia de Configuração do Supabase e Deploy (`docs/CONFIGURACAO_SUPABASE.md`)](./docs/CONFIGURACAO_SUPABASE.md)
 - [Migração SQL Inicial (`supabase/migrations/20261202_0001_schema_inicial.sql`)](./supabase/migrations/20261202_0001_schema_inicial.sql)
 - [Migração SQL 0002 — Cotações de Materiais (`supabase/migrations/20261202_0002_materiais_cotacoes.sql`)](./supabase/migrations/20261202_0002_materiais_cotacoes.sql)
+- [Migração SQL 0003 — Diário de Obra, Fotos e Convites (`supabase/migrations/20261202_0003_diario_e_compartilhamento.sql`)](./supabase/migrations/20261202_0003_diario_e_compartilhamento.sql)
 
 ---
 
@@ -106,7 +110,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 - [x] **Etapa 1:** Setup Next.js + TypeScript + Tailwind + PWA + Migração SQL com RLS
 - [x] **Etapa 2 (MVP):** Dashboard Financeiro, Fases da Obra, Lançamento Rápido, Parcelamento, Comprovantes, Filtros e Exportação CSV
 - [x] **Etapa 3:** Cadastro de Fornecedores/Profissionais (WhatsApp e chave PIX) e Lista de Materiais com cotações e conversão automática em gasto
-- [ ] **Etapa 4:** Diário de Obra com galeria fotográfica por fase e convite colaborativo de membros
+- [x] **Etapa 4:** Diário de Obra com galeria fotográfica por fase, checklist de pendências e compartilhamento colaborativo de membros
 
 ---
 
