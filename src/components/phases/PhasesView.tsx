@@ -1,14 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-  AlertTriangle,
-  Check,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { PHASE_STATUS_LABELS } from "@/lib/domain/templates";
@@ -159,10 +152,11 @@ export function PhasesView({
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
-          <div className="hidden border-b border-[#E4E2DD] bg-[#F7F6F2] px-5 py-2.5 text-[11px] font-semibold text-[#52525B] uppercase lg:grid lg:grid-cols-12 lg:gap-4">
-            <div className="col-span-4">Etapa / Escopo</div>
-            <div className="col-span-3">Orçado vs. Realizado</div>
-            <div className="col-span-4">Avanço Físico</div>
+          <div className="hidden border-b border-[#E4E2DD] bg-[#F7F6F2] px-5 py-2.5 font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase lg:grid lg:grid-cols-12 lg:gap-4">
+            <div className="col-span-4">Etapa / Situação</div>
+            <div className="col-span-2 text-right">Previsto</div>
+            <div className="col-span-2 text-right">Realizado</div>
+            <div className="col-span-3 text-right">Avanço Físico</div>
             <div className="col-span-1 text-right">Ações</div>
           </div>
 
@@ -179,37 +173,15 @@ export function PhasesView({
                   key={phase.id}
                   className="grid gap-4 px-5 py-4 transition hover:bg-[#F7F6F2]/50 lg:grid-cols-12 lg:items-center"
                 >
-                  {/* Identificação e status */}
+                  {/* Identificação e alerta crítico */}
                   <div className="lg:col-span-4">
-                    <div className="flex items-start gap-3">
-                      <span
-                        className={`font-data mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded border text-[11px] font-bold ${
-                          phase.status === "concluida"
-                            ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]"
-                            : phase.status === "em_andamento"
-                              ? "border-[#FDE68A] bg-[#FEF3C7] text-[#B45309]"
-                              : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B]"
-                        }`}
-                      >
+                    <div className="flex items-start gap-2.5">
+                      <span className="font-data mt-0.5 shrink-0 text-xs font-semibold text-[#52525B]">
                         {String(phase.sortOrder).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <h2 className="text-sm font-semibold text-[#18181B]">{phase.name}</h2>
-                          <Badge
-                            variant={
-                              phase.status === "concluida"
-                                ? "success"
-                                : phase.status === "em_andamento"
-                                  ? "warning"
-                                  : "default"
-                            }
-                          >
-                            {phase.status === "concluida" && (
-                              <Check className="h-3 w-3" strokeWidth={2} />
-                            )}
-                            {PHASE_STATUS_LABELS[phase.status]}
-                          </Badge>
                           {isOver && (
                             <Badge variant="danger">
                               <AlertTriangle className="h-3 w-3" strokeWidth={1.75} />
@@ -217,27 +189,42 @@ export function PhasesView({
                             </Badge>
                           )}
                         </div>
-                        {phase.description && (
-                          <p className="mt-1 text-xs leading-relaxed text-[#52525B]">
-                            {phase.description}
-                          </p>
-                        )}
+                        <p className="mt-0.5 text-[11px] text-[#52525B]">
+                          <span
+                            className={
+                              phase.status === "concluida"
+                                ? "font-medium text-[#15803D]"
+                                : phase.status === "em_andamento"
+                                  ? "font-medium text-[#B45309]"
+                                  : "text-[#52525B]"
+                            }
+                          >
+                            {PHASE_STATUS_LABELS[phase.status]}
+                          </span>
+                          {phase.description ? ` · ${phase.description}` : ""}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Orçado vs Realizado */}
-                  <div className="lg:col-span-3">
-                    <div className="flex items-baseline justify-between text-xs">
+                  {/* Orçamento Previsto (alinhado à direita) */}
+                  <div className="flex items-baseline justify-between lg:col-span-2 lg:block lg:text-right">
+                    <span className="text-[11px] text-[#52525B] lg:hidden">Previsto</span>
+                    <span className="font-data text-xs font-medium text-[#52525B]">
+                      {formatCurrency(phase.plannedBudget)}
+                    </span>
+                  </div>
+
+                  {/* Realizado + barra segmentada compacta */}
+                  <div className="lg:col-span-2 lg:text-right">
+                    <div className="flex items-baseline justify-between lg:justify-end lg:gap-1.5">
+                      <span className="text-[11px] text-[#52525B] lg:hidden">Realizado</span>
                       <span
-                        className={`font-data font-semibold ${
+                        className={`font-data text-xs font-bold ${
                           isOver ? "text-[#B91C1C]" : "text-[#18181B]"
                         }`}
                       >
                         {formatCurrency(spent)}
-                      </span>
-                      <span className="font-data text-[11px] text-[#52525B]">
-                        / {formatCurrency(phase.plannedBudget)}
                       </span>
                     </div>
                     <div className="mt-1.5 grid grid-cols-10 gap-0.5">
@@ -246,7 +233,7 @@ export function PhasesView({
                         return (
                           <span
                             key={idx}
-                            className={`h-2 rounded-[1px] ${
+                            className={`h-1.5 rounded-[1px] ${
                               active
                                 ? isOver
                                   ? "bg-[#B91C1C]"
@@ -257,15 +244,15 @@ export function PhasesView({
                         );
                       })}
                     </div>
-                    <p className="font-data mt-1 text-[11px] text-[#52525B]">
-                      {financialPct}% do previsto
+                    <p className="font-data mt-1 text-[10px] text-[#52525B] lg:text-right">
+                      {financialPct}%
                     </p>
                   </div>
 
                   {/* Avanço Físico */}
-                  <div className="lg:col-span-4">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#52525B]">Execução física</span>
+                  <div className="lg:col-span-3">
+                    <div className="flex items-center justify-between text-xs lg:justify-end lg:gap-2">
+                      <span className="text-[11px] text-[#52525B] lg:hidden">Avanço físico</span>
                       <span className="font-data font-bold text-[#15803D]">
                         {phase.progressPct}%
                       </span>
@@ -280,18 +267,18 @@ export function PhasesView({
                         onUpdatePhase(phase.id, { progressPct: Number(e.target.value) })
                       }
                       aria-label={`Progresso da etapa ${phase.name}`}
-                      className="mt-1.5 w-full cursor-pointer accent-[#15803D]"
+                      className="mt-1 w-full cursor-pointer accent-[#15803D]"
                     />
-                    <div className="mt-1 flex justify-between">
+                    <div className="flex justify-between">
                       {[0, 25, 50, 75, 100].map((mark) => (
                         <button
                           key={mark}
                           type="button"
                           onClick={() => onUpdatePhase(phase.id, { progressPct: mark })}
-                          className={`font-data rounded px-1.5 py-0.5 text-[10px] transition ${
+                          className={`font-data rounded px-1 py-0.5 text-[10px] transition ${
                             phase.progressPct === mark
-                              ? "bg-[#DCFCE7] font-semibold text-[#15803D]"
-                              : "text-[#52525B] hover:bg-[#EFECE6]"
+                              ? "font-semibold text-[#15803D]"
+                              : "text-[#52525B] hover:text-[#18181B]"
                           }`}
                         >
                           {mark}%
@@ -306,9 +293,9 @@ export function PhasesView({
                       type="button"
                       onClick={() => openEditModal(phase)}
                       aria-label={`Editar ${phase.name}`}
-                      className="rounded-md border border-transparent p-1.5 text-[#52525B] transition hover:border-[#E4E2DD] hover:bg-white hover:text-[#18181B]"
+                      className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#EFECE6] hover:text-[#18181B]"
                     >
-                      <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </button>
                     <button
                       type="button"
@@ -322,9 +309,9 @@ export function PhasesView({
                         }
                       }}
                       aria-label={`Excluir ${phase.name}`}
-                      className="rounded-md border border-transparent p-1.5 text-[#52525B] transition hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                      className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
                 </article>

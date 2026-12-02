@@ -27,7 +27,6 @@ import { PhasesView } from "@/components/phases/PhasesView";
 import { CreateProjectModal } from "@/components/projects/CreateProjectModal";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { SuppliersView } from "@/components/suppliers/SuppliersView";
-import { Badge } from "@/components/ui/Badge";
 import { calculateFinancialSummary } from "@/lib/domain/finance";
 import {
   getMaterialEffectiveTotal,
@@ -607,17 +606,14 @@ export function ObraApp() {
           })}
         </nav>
 
-        <div className="border-t border-[#E4E2DD] p-4">
-          <div className="mb-2.5 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-3 py-2">
+        <div className="border-t border-[#E4E2DD] px-4 py-3.5">
+          <div className="mb-3">
             <p className="truncate text-xs font-medium text-[#18181B]">
               {userEmail ?? "Usuário conectado"}
             </p>
-            <Badge
-              variant={sessionMode === "supabase" ? "success" : "warning"}
-              className="mt-1.5"
-            >
-              {sessionMode === "supabase" ? "Supabase" : "Modo Demo"}
-            </Badge>
+            <p className="font-data mt-0.5 text-[10px] font-medium text-[#52525B] uppercase">
+              {sessionMode === "supabase" ? "Nuvem Supabase" : "Ambiente Demo"}
+            </p>
           </div>
           <button
             type="button"

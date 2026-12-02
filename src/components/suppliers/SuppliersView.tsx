@@ -12,7 +12,6 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { buildWhatsAppUrl } from "@/lib/domain/materials";
 import { SUPPLIER_CATEGORY_LABELS } from "@/lib/domain/templates";
@@ -32,12 +31,6 @@ interface SuppliersViewProps {
   onUpdateSupplier: (supplierId: string, input: UpdateSupplierInput) => Promise<void>;
   onDeleteSupplier: (supplierId: string) => Promise<void>;
 }
-
-const CATEGORY_BADGE_VARIANT: Record<SupplierCategory, "brand" | "info" | "default"> = {
-  material: "brand",
-  mao_de_obra: "info",
-  servico: "default",
-};
 
 export function SuppliersView({
   suppliers,
@@ -179,67 +172,66 @@ export function SuppliersView({
         </button>
       </div>
 
-      {/* Filtros */}
-      <div className="rounded-lg border border-[#E4E2DD] bg-white p-3.5">
-        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
-              strokeWidth={1.75}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar fornecedor, telefone, chave PIX ou observação..."
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            />
-          </div>
+      {/* Bloco principal único: Filtros + Tabela técnica */}
+      <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        <div className="border-b border-[#E4E2DD] p-3.5">
+          <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar fornecedor, telefone, chave PIX ou observação..."
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              />
+            </div>
 
-          <div className="flex flex-wrap gap-1">
-            {(
-              [
-                { id: "all", label: "Todos" },
-                { id: "material", label: "Materiais" },
-                { id: "mao_de_obra", label: "Mão de Obra" },
-                { id: "servico", label: "Serviços" },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setCategoryFilter(option.id)}
-                className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
-                  categoryFilter === option.id
-                    ? "border-[#EA580C] bg-[#EA580C] text-white"
-                    : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:text-[#18181B]"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
+            <div className="flex flex-wrap gap-1">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "material", label: "Materiais" },
+                  { id: "mao_de_obra", label: "Mão de Obra" },
+                  { id: "servico", label: "Serviços" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(option.id)}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    categoryFilter === option.id
+                      ? "border-[#EA580C] bg-[#EA580C] text-white"
+                      : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:text-[#18181B]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Tabela técnica com cabeçalho fixo */}
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
-          <Users className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
-          <p className="mt-2 text-sm font-semibold text-[#18181B]">Nenhum contato encontrado.</p>
-          <p className="mt-1 text-xs text-[#52525B]">
-            Cadastre depósitos, pedreiros, eletricistas e projetistas.
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        {filtered.length === 0 ? (
+          <div className="p-10 text-center">
+            <Users className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+            <p className="mt-2 text-sm font-semibold text-[#18181B]">Nenhum contato encontrado.</p>
+            <p className="mt-1 text-xs text-[#52525B]">
+              Cadastre depósitos, pedreiros, eletricistas e projetistas.
+            </p>
+          </div>
+        ) : (
           <div className="max-h-[68vh] overflow-auto">
             <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] text-[11px] font-semibold text-[#52525B] uppercase">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Parceiro / Tipo</th>
-                  <th className="px-4 py-2.5">Telefone / WhatsApp</th>
                   <th className="px-4 py-2.5">Chave PIX</th>
+                  <th className="px-4 py-2.5 text-right">Telefone / WhatsApp</th>
                   <th className="px-4 py-2.5 text-right">Total Lançado</th>
                   <th className="px-4 py-2.5 text-right">Ações</th>
                 </tr>
@@ -255,36 +247,11 @@ export function SuppliersView({
                   return (
                     <tr key={supplier.id} className="transition hover:bg-[#F7F6F2]/70">
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-[#18181B]">{supplier.name}</span>
-                          <Badge variant={CATEGORY_BADGE_VARIANT[supplier.category]}>
-                            {SUPPLIER_CATEGORY_LABELS[supplier.category]}
-                          </Badge>
-                        </div>
-                        {supplier.notes && (
-                          <p className="mt-1 text-[11px] text-[#52525B]">{supplier.notes}</p>
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-3">
-                        {supplier.phone ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-data text-[#18181B]">{supplier.phone}</span>
-                            {whatsappUrl && (
-                              <a
-                                href={whatsappUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded border border-[#BBF7D0] bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#15803D] transition hover:bg-[#15803D] hover:text-white"
-                              >
-                                <MessageCircle className="h-3 w-3" strokeWidth={1.75} />
-                                WhatsApp
-                              </a>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-[#A1A1AA]">—</span>
-                        )}
+                        <p className="font-semibold text-[#18181B]">{supplier.name}</p>
+                        <p className="mt-0.5 text-[11px] text-[#52525B]">
+                          {SUPPLIER_CATEGORY_LABELS[supplier.category]}
+                          {supplier.notes ? ` · ${supplier.notes}` : ""}
+                        </p>
                       </td>
 
                       <td className="px-4 py-3">
@@ -310,6 +277,27 @@ export function SuppliersView({
                                 </>
                               )}
                             </button>
+                          </div>
+                        ) : (
+                          <span className="text-[#A1A1AA]">—</span>
+                        )}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        {supplier.phone ? (
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <span className="font-data text-[#18181B]">{supplier.phone}</span>
+                            {whatsappUrl && (
+                              <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded border border-[#BBF7D0] bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#15803D] transition hover:bg-[#15803D] hover:text-white"
+                              >
+                                <MessageCircle className="h-3 w-3" strokeWidth={1.75} />
+                                WhatsApp
+                              </a>
+                            )}
                           </div>
                         ) : (
                           <span className="text-[#A1A1AA]">—</span>
@@ -357,8 +345,8 @@ export function SuppliersView({
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <Modal
         open={modalOpen}

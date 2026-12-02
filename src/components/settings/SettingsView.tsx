@@ -219,10 +219,10 @@ export function SettingsView({
           </div>
         </form>
 
-        {/* Obras & Armazenamento */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
-            <div className="flex items-center justify-between border-b border-[#E4E2DD] pb-3">
+        {/* Obras & Armazenamento — bloco único dividido por 1px */}
+        <div className="divide-y divide-[#E4E2DD] rounded-lg border border-[#E4E2DD] bg-white lg:col-span-5">
+          <div className="p-5">
+            <div className="flex items-center justify-between pb-3">
               <h2 className="text-sm font-semibold text-[#18181B]">Obras Cadastradas</h2>
               <button
                 type="button"
@@ -234,7 +234,7 @@ export function SettingsView({
               </button>
             </div>
 
-            <div className="mt-3 space-y-2">
+            <div className="divide-y divide-[#E4E2DD] border-t border-[#E4E2DD]">
               {projects.map((item) => {
                 const active = item.id === project.id;
                 return (
@@ -242,31 +242,44 @@ export function SettingsView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectProject(item.id)}
-                    className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition ${
+                    className={`flex w-full items-center justify-between py-2.5 text-left text-xs transition ${
                       active
-                        ? "border-[#EA580C] bg-[#FFF7ED] font-semibold text-[#18181B]"
-                        : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:bg-white hover:text-[#18181B]"
+                        ? "font-semibold text-[#18181B]"
+                        : "text-[#52525B] hover:text-[#18181B]"
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
-                      <Building2 className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" strokeWidth={1.75} />
+                      <Building2
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          active ? "text-[#EA580C]" : "text-[#52525B]"
+                        }`}
+                        strokeWidth={1.75}
+                      />
                       <span className="truncate">{item.name}</span>
                     </span>
-                    {active && <Badge variant="brand">Ativa</Badge>}
+                    {active && (
+                      <span className="font-data shrink-0 text-[10px] font-semibold text-[#EA580C] uppercase">
+                        Ativa
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
-            <div className="flex items-center justify-between border-b border-[#E4E2DD] pb-3">
+          <div className="p-5">
+            <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-[#18181B]">Persistência de Dados</h2>
-              <Badge variant={mode === "supabase" ? "success" : "warning"}>
-                {mode === "supabase" ? "Supabase Cloud" : "Modo Demo"}
-              </Badge>
+              {mode === "demo" ? (
+                <Badge variant="warning">Modo Demo</Badge>
+              ) : (
+                <span className="font-data text-[11px] font-semibold text-[#15803D] uppercase">
+                  Supabase Cloud
+                </span>
+              )}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[#52525B]">
+            <p className="mt-2.5 text-xs leading-relaxed text-[#52525B]">
               {mode === "supabase"
                 ? "Sincronização ativa no PostgreSQL (Supabase) com políticas RLS por obra e storage privado."
                 : "Persistência local via navegador (localStorage). Preencha .env.local para operar com Supabase em produção."}
@@ -309,10 +322,10 @@ export function SettingsView({
             </div>
           </div>
 
-          <Badge variant="default">
+          <span className="font-data inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B] uppercase">
             <Shield className="h-3 w-3" strokeWidth={1.75} />
             RLS Ativo
-          </Badge>
+          </span>
         </div>
 
         <form onSubmit={handleInviteSubmit} className="mt-4 grid gap-3 sm:grid-cols-12">
@@ -368,29 +381,29 @@ export function SettingsView({
           </div>
         )}
 
-        <div className="mt-4 divide-y divide-[#E4E2DD] rounded-md border border-[#E4E2DD]">
+        <div className="mt-5 divide-y divide-[#E4E2DD] border-t border-[#E4E2DD]">
           {members.map((member) => {
             const isOwner = member.role === "owner";
             return (
               <div
                 key={`${member.status}-${member.id}`}
-                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-xs font-semibold text-[#18181B]">
                       {member.displayName}
                     </p>
-                    <Badge variant={member.status === "ativo" ? "success" : "warning"}>
-                      {member.status === "ativo" ? "Ativo" : "Pendente"}
-                    </Badge>
+                    {member.status === "pendente" && <Badge variant="warning">Convite pendente</Badge>}
                   </div>
                   <p className="font-data truncate text-[11px] text-[#52525B]">{member.email}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   {isOwner ? (
-                    <Badge variant="brand">{MEMBER_ROLE_LABELS.owner}</Badge>
+                    <span className="font-data text-[11px] font-semibold text-[#EA580C] uppercase">
+                      {MEMBER_ROLE_LABELS.owner}
+                    </span>
                   ) : (
                     <>
                       <select

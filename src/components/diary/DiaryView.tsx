@@ -257,259 +257,260 @@ export function DiaryView({
         </div>
       </section>
 
-      {/* Controles de visualização e filtros */}
-      <div className="space-y-3 rounded-lg border border-[#E4E2DD] bg-white p-3.5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-0.5 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setSubView("timeline")}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 transition ${
-                subView === "timeline"
-                  ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
-                  : "text-[#52525B] hover:text-[#18181B]"
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Linha do Tempo ({filteredLogs.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubView("gallery")}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 transition ${
-                subView === "gallery"
-                  ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
-                  : "text-[#52525B] hover:text-[#18181B]"
-              }`}
-            >
-              <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Galeria ({galleryPhotos.length})
-            </button>
+      {/* Bloco principal único: Controles + Linha do Tempo / Galeria */}
+      <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        <div className="space-y-3 border-b border-[#E4E2DD] p-3.5">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="inline-flex rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setSubView("timeline")}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 transition ${
+                  subView === "timeline"
+                    ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
+                    : "text-[#52525B] hover:text-[#18181B]"
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Linha do Tempo ({filteredLogs.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView("gallery")}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 transition ${
+                  subView === "gallery"
+                    ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
+                    : "text-[#52525B] hover:text-[#18181B]"
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Galeria ({galleryPhotos.length})
+              </button>
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#18181B]">
+              <input
+                type="checkbox"
+                checked={onlyOpenIssues}
+                onChange={(e) => setOnlyOpenIssues(e.target.checked)}
+                className="h-4 w-4 rounded accent-[#EA580C]"
+              />
+              Somente pendências em aberto
+            </label>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#18181B]">
-            <input
-              type="checkbox"
-              checked={onlyOpenIssues}
-              onChange={(e) => setOnlyOpenIssues(e.target.checked)}
-              className="h-4 w-4 rounded accent-[#EA580C]"
-            />
-            Somente pendências em aberto
-          </label>
+          <div className="grid gap-2.5 md:grid-cols-12">
+            <div className="relative md:col-span-8">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar registro, anotação ou pendência..."
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              />
+            </div>
+
+            <div className="md:col-span-4">
+              <select
+                value={phaseFilter}
+                onChange={(e) => setPhaseFilter(e.target.value)}
+                aria-label="Filtrar diário por etapa"
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              >
+                <option value="all">Todas as etapas</option>
+                <option value="none">Geral da obra</option>
+                {phases.map((phase) => (
+                  <option key={phase.id} value={phase.id}>
+                    {phase.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-2.5 md:grid-cols-12">
-          <div className="relative md:col-span-8">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
-              strokeWidth={1.75}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar registro, anotação ou pendência..."
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            />
-          </div>
+        {/* Linha do tempo */}
+        {subView === "timeline" ? (
+          filteredLogs.length === 0 ? (
+            <div className="p-10 text-center">
+              <BookOpen className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+              <p className="mt-2 text-sm font-semibold text-[#18181B]">
+                Nenhum registro no diário para os filtros atuais.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#E4E2DD]">
+              {filteredLogs.map((log) => {
+                const WeatherIcon = WEATHER_ICONS[log.weather];
+                const phaseName = log.phaseId
+                  ? (phaseMap.get(log.phaseId) ?? "Sem etapa")
+                  : "Geral da obra";
+                const openCount = log.pendingIssues.filter((i) => !i.resolved).length;
 
-          <div className="md:col-span-4">
-            <select
-              value={phaseFilter}
-              onChange={(e) => setPhaseFilter(e.target.value)}
-              aria-label="Filtrar diário por etapa"
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            >
-              <option value="all">Todas as etapas</option>
-              <option value="none">Geral da obra</option>
-              {phases.map((phase) => (
-                <option key={phase.id} value={phase.id}>
-                  {phase.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+                return (
+                  <article key={log.id} className="p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#52525B]">
+                          <span className="font-data inline-flex items-center gap-1 font-semibold text-[#EA580C]">
+                            <Calendar className="h-3 w-3" strokeWidth={1.75} />
+                            {formatDateBR(log.logDate)}
+                          </span>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <WeatherIcon className="h-3 w-3" strokeWidth={1.75} />
+                            {WEATHER_LABELS[log.weather]}
+                          </span>
+                          {log.workersCount > 0 && (
+                            <>
+                              <span>·</span>
+                              <span className="font-data inline-flex items-center gap-1">
+                                <HardHat className="h-3 w-3" strokeWidth={1.75} />
+                                {log.workersCount} em obra
+                              </span>
+                            </>
+                          )}
+                          <span>·</span>
+                          <span className="font-medium text-[#18181B]">{phaseName}</span>
+                          {openCount > 0 && (
+                            <Badge variant="warning">{openCount} pendência(s)</Badge>
+                          )}
+                        </div>
 
-      {/* Linha do tempo */}
-      {subView === "timeline" ? (
-        filteredLogs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
-            <BookOpen className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+                        <h2 className="text-base font-semibold text-[#18181B]">{log.title}</h2>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Excluir o registro "${log.title}"?`)) {
+                            onDeleteLog(log.id);
+                          }
+                        }}
+                        aria-label={`Excluir ${log.title}`}
+                        className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
+
+                    <p className="mt-2 text-xs leading-relaxed text-[#52525B]">{log.summary}</p>
+
+                    {log.pendingIssues.length > 0 && (
+                      <div className="mt-3.5 border-t border-[#E4E2DD] pt-3">
+                        <p className="font-data mb-1.5 text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                          Pendências da visita
+                        </p>
+                        <ul className="divide-y divide-[#E4E2DD]">
+                          {log.pendingIssues.map((issue) => (
+                            <li key={issue.id}>
+                              <button
+                                type="button"
+                                onClick={() => onToggleIssue(log.id, issue.id, !issue.resolved)}
+                                className={`flex w-full items-start gap-2 py-1.5 text-left text-xs transition ${
+                                  issue.resolved
+                                    ? "text-[#A1A1AA] line-through"
+                                    : "text-[#18181B] hover:text-[#EA580C]"
+                                }`}
+                              >
+                                {issue.resolved ? (
+                                  <CheckCircle2
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]"
+                                    strokeWidth={1.75}
+                                  />
+                                ) : (
+                                  <Circle
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]"
+                                    strokeWidth={1.75}
+                                  />
+                                )}
+                                <span>{issue.text}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {log.photos.length > 0 && (
+                      <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-[#E4E2DD] pt-3.5 sm:grid-cols-3 md:grid-cols-4">
+                        {log.photos.map((photo) => (
+                          <button
+                            key={photo.id}
+                            type="button"
+                            onClick={() =>
+                              setLightbox({
+                                urlOrPath: photo.url,
+                                caption: photo.caption || log.title,
+                                meta: `${formatDateBR(log.logDate)} · ${phaseName}`,
+                              })
+                            }
+                            className="group overflow-hidden rounded-md text-left"
+                          >
+                            <ResolvedPhoto
+                              urlOrPath={photo.url}
+                              alt={photo.caption || log.title}
+                              onResolve={onResolvePhotoUrl}
+                              className="h-28 w-full rounded-md object-cover transition group-hover:opacity-90"
+                            />
+                            <p className="mt-1 truncate text-[11px] font-medium text-[#52525B] group-hover:text-[#18181B]">
+                              {photo.caption}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )
+        ) : galleryPhotos.length === 0 ? (
+          <div className="p-10 text-center">
+            <Camera className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
             <p className="mt-2 text-sm font-semibold text-[#18181B]">
-              Nenhum registro no diário para os filtros atuais.
+              Nenhuma foto encontrada para os filtros atuais.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#E4E2DD] overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
-            {filteredLogs.map((log) => {
-              const WeatherIcon = WEATHER_ICONS[log.weather];
-              const phaseName = log.phaseId
-                ? (phaseMap.get(log.phaseId) ?? "Sem etapa")
-                : "Geral da obra";
-              const openCount = log.pendingIssues.filter((i) => !i.resolved).length;
-
-              return (
-                <article key={log.id} className="p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="brand">
-                          <Calendar className="h-3 w-3" strokeWidth={1.75} />
-                          <span className="font-data">{formatDateBR(log.logDate)}</span>
-                        </Badge>
-                        <Badge variant="default">
-                          <WeatherIcon className="h-3 w-3" strokeWidth={1.75} />
-                          {WEATHER_LABELS[log.weather]}
-                        </Badge>
-                        {log.workersCount > 0 && (
-                          <Badge variant="default">
-                            <HardHat className="h-3 w-3" strokeWidth={1.75} />
-                            <span className="font-data">{log.workersCount}</span> em obra
-                          </Badge>
-                        )}
-                        <span className="text-xs font-medium text-[#52525B]">• {phaseName}</span>
-                        {openCount > 0 && (
-                          <Badge variant="warning">
-                            {openCount} pendência(s)
-                          </Badge>
-                        )}
-                      </div>
-
-                      <h2 className="text-base font-semibold text-[#18181B]">{log.title}</h2>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(`Excluir o registro "${log.title}"?`)) {
-                          onDeleteLog(log.id);
-                        }
-                      }}
-                      aria-label={`Excluir ${log.title}`}
-                      className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                  </div>
-
-                  <p className="mt-2 text-xs leading-relaxed text-[#52525B]">{log.summary}</p>
-
-                  {log.pendingIssues.length > 0 && (
-                    <div className="mt-3.5 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-3">
-                      <p className="mb-1.5 text-[11px] font-semibold text-[#52525B] uppercase">
-                        Pendências da visita
-                      </p>
-                      <ul className="divide-y divide-[#E4E2DD]">
-                        {log.pendingIssues.map((issue) => (
-                          <li key={issue.id}>
-                            <button
-                              type="button"
-                              onClick={() => onToggleIssue(log.id, issue.id, !issue.resolved)}
-                              className={`flex w-full items-start gap-2 py-1.5 text-left text-xs transition ${
-                                issue.resolved
-                                  ? "text-[#A1A1AA] line-through"
-                                  : "text-[#18181B] hover:text-[#EA580C]"
-                              }`}
-                            >
-                              {issue.resolved ? (
-                                <CheckCircle2
-                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]"
-                                  strokeWidth={1.75}
-                                />
-                              ) : (
-                                <Circle
-                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]"
-                                  strokeWidth={1.75}
-                                />
-                              )}
-                              <span>{issue.text}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {log.photos.length > 0 && (
-                    <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                      {log.photos.map((photo) => (
-                        <button
-                          key={photo.id}
-                          type="button"
-                          onClick={() =>
-                            setLightbox({
-                              urlOrPath: photo.url,
-                              caption: photo.caption || log.title,
-                              meta: `${formatDateBR(log.logDate)} • ${phaseName}`,
-                            })
-                          }
-                          className="group overflow-hidden rounded-md border border-[#E4E2DD] bg-[#F7F6F2] text-left"
-                        >
-                          <ResolvedPhoto
-                            urlOrPath={photo.url}
-                            alt={photo.caption || log.title}
-                            onResolve={onResolvePhotoUrl}
-                            className="h-28 w-full object-cover transition group-hover:opacity-90"
-                          />
-                          <div className="border-t border-[#E4E2DD] bg-white px-2.5 py-1.5">
-                            <p className="truncate text-[11px] font-medium text-[#18181B]">
-                              {photo.caption}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )
-      ) : galleryPhotos.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
-          <Camera className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
-          <p className="mt-2 text-sm font-semibold text-[#18181B]">
-            Nenhuma foto encontrada para os filtros atuais.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {galleryPhotos.map((item) => (
-            <button
-              key={`${item.logId}-${item.photoId}`}
-              type="button"
-              onClick={() =>
-                setLightbox({
-                  urlOrPath: item.url,
-                  caption: item.caption,
-                  meta: `${formatDateBR(item.logDate)} • ${item.phaseName}`,
-                })
-              }
-              className="group overflow-hidden rounded-lg border border-[#E4E2DD] bg-white text-left transition hover:border-[#EA580C]"
-            >
-              <ResolvedPhoto
-                urlOrPath={item.url}
-                alt={item.caption}
-                onResolve={onResolvePhotoUrl}
-                className="h-44 w-full object-cover transition group-hover:opacity-95"
-              />
-              <div className="border-t border-[#E4E2DD] p-3">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-data font-semibold text-[#EA580C]">
+          <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {galleryPhotos.map((item) => (
+              <button
+                key={`${item.logId}-${item.photoId}`}
+                type="button"
+                onClick={() =>
+                  setLightbox({
+                    urlOrPath: item.url,
+                    caption: item.caption,
+                    meta: `${formatDateBR(item.logDate)} · ${item.phaseName}`,
+                  })
+                }
+                className="group text-left"
+              >
+                <ResolvedPhoto
+                  urlOrPath={item.url}
+                  alt={item.caption}
+                  onResolve={onResolvePhotoUrl}
+                  className="h-44 w-full rounded-md object-cover transition group-hover:opacity-90"
+                />
+                <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="truncate font-semibold text-[#18181B] group-hover:text-[#EA580C]">
+                    {item.caption}
+                  </span>
+                  <span className="font-data shrink-0 text-[#52525B]">
                     {formatDateBR(item.logDate)}
                   </span>
-                  <span className="truncate text-[#52525B]">{item.phaseName}</span>
                 </div>
-                <p className="mt-1 truncate text-xs font-semibold text-[#18181B]">
-                  {item.caption}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
+                <p className="truncate text-[11px] text-[#52525B]">{item.phaseName}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Modal Novo Registro */}
       <Modal

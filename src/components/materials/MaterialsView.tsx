@@ -3,7 +3,6 @@
 import { Fragment, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRightCircle,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -52,16 +51,6 @@ interface MaterialsViewProps {
   onDeleteQuote: (materialId: string, quoteId: string) => Promise<void>;
   onConvertToExpense: (material: MaterialItem) => void;
 }
-
-const STATUS_BADGE_VARIANT: Record<
-  MaterialStatus,
-  "warning" | "info" | "brand" | "success"
-> = {
-  a_comprar: "warning",
-  cotado: "info",
-  comprado: "brand",
-  entregue: "success",
-};
 
 export function MaterialsView({
   materials,
@@ -318,76 +307,75 @@ export function MaterialsView({
         </div>
       </section>
 
-      {/* Filtros */}
-      <div className="rounded-lg border border-[#E4E2DD] bg-white p-3.5">
-        <div className="grid gap-2.5 md:grid-cols-12">
-          <div className="relative md:col-span-6">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
-              strokeWidth={1.75}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar insumo, fornecedor cotado ou observação..."
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            />
-          </div>
+      {/* Bloco principal único: Filtros + Tabela técnica com sub-tabela plana de cotações */}
+      <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        <div className="border-b border-[#E4E2DD] p-3.5">
+          <div className="grid gap-2.5 md:grid-cols-12">
+            <div className="relative md:col-span-6">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar insumo, fornecedor cotado ou observação..."
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              />
+            </div>
 
-          <div className="md:col-span-3">
-            <select
-              value={phaseFilter}
-              onChange={(e) => setPhaseFilter(e.target.value)}
-              aria-label="Filtrar materiais por etapa"
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            >
-              <option value="all">Todas as etapas</option>
-              <option value="none">Geral da obra</option>
-              {phases.map((phase) => (
-                <option key={phase.id} value={phase.id}>
-                  {phase.name}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="md:col-span-3">
+              <select
+                value={phaseFilter}
+                onChange={(e) => setPhaseFilter(e.target.value)}
+                aria-label="Filtrar materiais por etapa"
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              >
+                <option value="all">Todas as etapas</option>
+                <option value="none">Geral da obra</option>
+                {phases.map((phase) => (
+                  <option key={phase.id} value={phase.id}>
+                    {phase.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="md:col-span-3">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as MaterialStatus | "all")}
-              aria-label="Filtrar materiais por status"
-              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
-            >
-              <option value="all">Todos os status</option>
-              {Object.entries(MATERIAL_STATUS_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <div className="md:col-span-3">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as MaterialStatus | "all")}
+                aria-label="Filtrar materiais por status"
+                className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
+              >
+                <option value="all">Todos os status</option>
+                {Object.entries(MATERIAL_STATUS_LABELS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Tabela técnica com cotações expansíveis */}
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
-          <Package className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
-          <p className="mt-2 text-sm font-semibold text-[#18181B]">Nenhum insumo encontrado.</p>
-          <p className="mt-1 text-xs text-[#52525B]">
-            Cadastre os materiais das próximas etapas para abrir cotações.
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        {filtered.length === 0 ? (
+          <div className="p-10 text-center">
+            <Package className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+            <p className="mt-2 text-sm font-semibold text-[#18181B]">Nenhum insumo encontrado.</p>
+            <p className="mt-1 text-xs text-[#52525B]">
+              Cadastre os materiais das próximas etapas para abrir cotações.
+            </p>
+          </div>
+        ) : (
           <div className="max-h-[68vh] overflow-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] text-[11px] font-semibold text-[#52525B] uppercase">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Insumo / Etapa</th>
-                  <th className="px-4 py-2.5">Qtd.</th>
                   <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5 text-right">Qtd.</th>
                   <th className="px-4 py-2.5 text-right">Custo Efetivo</th>
                   <th className="px-4 py-2.5 text-right">Ações</th>
                 </tr>
@@ -412,40 +400,27 @@ export function MaterialsView({
                     <Fragment key={item.id}>
                       <tr className="transition hover:bg-[#F7F6F2]/70">
                         <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-[#18181B]">{item.name}</span>
-                            {savings > 0 && (
-                              <Badge variant="success">
-                                -{formatCurrency(savings)}
-                              </Badge>
-                            )}
                             {item.linkedExpenseId && (
-                              <Badge variant="default">
-                                <CheckCircle2
-                                  className="h-3 w-3 text-[#15803D]"
-                                  strokeWidth={1.75}
-                                />
-                                Lançado
-                              </Badge>
+                              <span className="font-data text-[10px] font-medium text-[#15803D] uppercase">
+                                · Lançado
+                              </span>
                             )}
                           </div>
                           <p className="mt-0.5 text-[11px] text-[#52525B]">
-                            {phaseName} •{" "}
+                            {phaseName} ·{" "}
                             {chosenQuote
                               ? `${chosenQuote.supplierName} (${formatCurrency(chosenQuote.unitPrice)}/${item.unit})`
                               : `Est. ${formatCurrency(item.estimatedUnitPrice)}/${item.unit}`}
                           </p>
                         </td>
 
-                        <td className="font-data whitespace-nowrap px-4 py-3 font-medium text-[#18181B]">
-                          {item.quantity} {item.unit}
-                        </td>
-
                         <td className="whitespace-nowrap px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <Badge variant={STATUS_BADGE_VARIANT[item.status]}>
-                              {MATERIAL_STATUS_LABELS[item.status]}
-                            </Badge>
+                            {item.status === "a_comprar" && (
+                              <Badge variant="warning">A comprar</Badge>
+                            )}
                             <select
                               value={item.status}
                               onChange={(e) =>
@@ -454,7 +429,7 @@ export function MaterialsView({
                                 })
                               }
                               aria-label={`Alterar status de ${item.name}`}
-                              className="rounded border border-[#E4E2DD] bg-[#F7F6F2] px-1.5 py-0.5 text-[11px] text-[#18181B] outline-none focus:border-[#EA580C]"
+                              className="rounded border border-[#E4E2DD] bg-[#F7F6F2] px-2 py-1 text-[11px] font-medium text-[#18181B] outline-none focus:border-[#EA580C]"
                             >
                               {Object.entries(MATERIAL_STATUS_LABELS).map(([key, label]) => (
                                 <option key={key} value={key}>
@@ -465,8 +440,19 @@ export function MaterialsView({
                           </div>
                         </td>
 
-                        <td className="font-data whitespace-nowrap px-4 py-3 text-right font-bold text-[#18181B]">
-                          {formatCurrency(effectiveTotal)}
+                        <td className="font-data whitespace-nowrap px-4 py-3 text-right font-medium text-[#18181B]">
+                          {item.quantity} {item.unit}
+                        </td>
+
+                        <td className="font-data whitespace-nowrap px-4 py-3 text-right">
+                          <p className="font-bold text-[#18181B]">
+                            {formatCurrency(effectiveTotal)}
+                          </p>
+                          {savings > 0 && (
+                            <p className="text-[10px] font-medium text-[#15803D]">
+                              -{formatCurrency(savings)} cotação
+                            </p>
+                          )}
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -522,15 +508,15 @@ export function MaterialsView({
 
                       {isExpanded && (
                         <tr className="bg-[#F7F6F2]">
-                          <td colSpan={5} className="px-5 py-4">
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-[11px] font-semibold text-[#52525B] uppercase">
-                                Mapa comparativo de cotações (ordenado por menor custo total)
+                          <td colSpan={5} className="px-6 py-3.5">
+                            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                              <p className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                                Mapa comparativo de cotações (menor custo total primeiro)
                               </p>
                               <button
                                 type="button"
                                 onClick={() => openAddQuoteModal(item)}
-                                className="inline-flex items-center gap-1 rounded-md bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A]"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#18181B] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#27272A]"
                               >
                                 <Plus className="h-3 w-3" strokeWidth={1.75} />
                                 Nova cotação
@@ -538,76 +524,87 @@ export function MaterialsView({
                             </div>
 
                             {sortedQuotes.length === 0 ? (
-                              <div className="rounded-md border border-dashed border-[#D6D3CD] bg-white p-4 text-center text-xs text-[#52525B]">
+                              <p className="border-y border-[#E4E2DD] py-3 text-center text-xs text-[#52525B]">
                                 Sem cotações registradas. Adicione propostas para comparar preço +
                                 frete.
-                              </div>
+                              </p>
                             ) : (
-                              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                                {sortedQuotes.map((quote) => {
-                                  const total = getQuoteTotalCost(quote, item.quantity);
-                                  const isBest = bestQuote?.id === quote.id;
-                                  return (
-                                    <div
-                                      key={quote.id}
-                                      className={`flex flex-col justify-between rounded-md border p-3.5 ${
-                                        quote.isSelected
-                                          ? "border-[#EA580C] bg-[#FFF7ED]"
-                                          : "border-[#E4E2DD] bg-white"
-                                      }`}
-                                    >
-                                      <div>
-                                        <div className="flex items-start justify-between gap-2">
-                                          <p className="text-xs font-semibold text-[#18181B]">
-                                            {quote.supplierName}
-                                          </p>
-                                          <button
-                                            type="button"
-                                            onClick={() => onDeleteQuote(item.id, quote.id)}
-                                            aria-label={`Remover cotação de ${quote.supplierName}`}
-                                            className="rounded p-1 text-[#52525B] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-                                          >
-                                            <Trash2 className="h-3 w-3" strokeWidth={1.75} />
-                                          </button>
-                                        </div>
-
-                                        <div className="mt-1.5 flex flex-wrap gap-1">
-                                          {isBest && <Badge variant="success">Menor preço</Badge>}
-                                          {quote.isSelected && (
-                                            <Badge variant="brand">Selecionada</Badge>
+                              <table className="w-full border-collapse border-y border-[#E4E2DD] text-left text-xs">
+                                <thead>
+                                  <tr className="font-data border-b border-[#E4E2DD] text-[10px] font-semibold text-[#52525B] uppercase">
+                                    <th className="py-2">Fornecedor</th>
+                                    <th className="py-2 text-right">Unitário</th>
+                                    <th className="py-2 text-right">Frete</th>
+                                    <th className="py-2 text-right">Total</th>
+                                    <th className="py-2 text-right">Ação</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#E4E2DD]">
+                                  {sortedQuotes.map((quote) => {
+                                    const total = getQuoteTotalCost(quote, item.quantity);
+                                    const isBest = bestQuote?.id === quote.id;
+                                    return (
+                                      <tr
+                                        key={quote.id}
+                                        className={quote.isSelected ? "bg-[#FFF7ED]" : ""}
+                                      >
+                                        <td className="py-2.5 pr-3">
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <span className="font-semibold text-[#18181B]">
+                                              {quote.supplierName}
+                                            </span>
+                                            {isBest && (
+                                              <span className="font-data text-[10px] font-semibold text-[#15803D] uppercase">
+                                                · Menor preço
+                                              </span>
+                                            )}
+                                            {quote.isSelected && (
+                                              <span className="font-data text-[10px] font-semibold text-[#EA580C] uppercase">
+                                                · Selecionada
+                                              </span>
+                                            )}
+                                          </div>
+                                          {quote.notes && (
+                                            <p className="text-[11px] text-[#52525B]">
+                                              {quote.notes}
+                                            </p>
                                           )}
-                                        </div>
-
-                                        <p className="font-data mt-3 text-base font-bold text-[#18181B]">
+                                        </td>
+                                        <td className="font-data whitespace-nowrap py-2.5 text-right text-[#52525B]">
+                                          {formatCurrency(quote.unitPrice)}/{item.unit}
+                                        </td>
+                                        <td className="font-data whitespace-nowrap py-2.5 text-right text-[#52525B]">
+                                          {formatCurrency(quote.deliveryFee)}
+                                        </td>
+                                        <td className="font-data whitespace-nowrap py-2.5 text-right font-bold text-[#18181B]">
                                           {formatCurrency(total)}
-                                        </p>
-                                        <p className="font-data text-[11px] text-[#52525B]">
-                                          {formatCurrency(quote.unitPrice)}/{item.unit} ×{" "}
-                                          {item.quantity}
-                                          {quote.deliveryFee > 0
-                                            ? ` + ${formatCurrency(quote.deliveryFee)} frete`
-                                            : " • frete R$ 0,00"}
-                                        </p>
-                                        {quote.notes && (
-                                          <p className="mt-1.5 text-[11px] text-[#52525B]">
-                                            {quote.notes}
-                                          </p>
-                                        )}
-                                      </div>
-
-                                      {!quote.isSelected && (
-                                        <button
-                                          type="button"
-                                          onClick={() => onSelectQuote(item.id, quote.id)}
-                                          className="mt-3 w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 text-[11px] font-semibold text-[#18181B] transition hover:border-[#EA580C] hover:bg-white hover:text-[#EA580C]"
-                                        >
-                                          Selecionar proposta
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
+                                        </td>
+                                        <td className="whitespace-nowrap py-2.5 pl-3 text-right">
+                                          <div className="inline-flex items-center gap-1.5">
+                                            {!quote.isSelected && (
+                                              <button
+                                                type="button"
+                                                onClick={() => onSelectQuote(item.id, quote.id)}
+                                                className="rounded border border-[#E4E2DD] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#18181B] transition hover:border-[#EA580C] hover:text-[#EA580C]"
+                                              >
+                                                Selecionar
+                                              </button>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => onDeleteQuote(item.id, quote.id)}
+                                              aria-label={`Remover cotação de ${quote.supplierName}`}
+                                              className="rounded p-1 text-[#52525B] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                            >
+                                              <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
                             )}
                           </td>
                         </tr>
@@ -618,8 +615,8 @@ export function MaterialsView({
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Modal Criar / Editar Material */}
       <Modal

@@ -446,10 +446,10 @@ export function DashboardView({
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
                 <tr className="font-data border-b border-[#E4E2DD] bg-[#F7F6F2] text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
-                  <th className="px-5 py-2.5">Data</th>
-                  <th className="px-4 py-2.5">Lançamento</th>
+                  <th className="px-5 py-2.5">Lançamento</th>
                   <th className="px-4 py-2.5">Etapa</th>
                   <th className="px-4 py-2.5">Situação</th>
+                  <th className="px-4 py-2.5 text-right">Vencimento</th>
                   <th className="px-4 py-2.5 text-right">Valor</th>
                   <th className="px-5 py-2.5 text-right">Ação</th>
                 </tr>
@@ -457,10 +457,7 @@ export function DashboardView({
               <tbody className="divide-y divide-[#E4E2DD]">
                 {summary.upcomingInstallments.slice(0, 6).map((item) => (
                   <tr key={item.installmentId} className="hover:bg-[#F7F6F2]/60">
-                    <td className="font-data whitespace-nowrap px-5 py-3 text-[#52525B]">
-                      {formatDateBR(item.dueDate)}
-                    </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3">
                       <span className="font-medium text-[#18181B]">
                         {item.expenseDescription}
                       </span>
@@ -481,8 +478,11 @@ export function DashboardView({
                             : `Vence em ${item.daysUntilDue}d`}
                         </Badge>
                       ) : (
-                        <Badge variant="default">Programada</Badge>
+                        <span className="text-xs text-[#52525B]">Programada</span>
                       )}
+                    </td>
+                    <td className="font-data whitespace-nowrap px-4 py-3 text-right text-[#52525B]">
+                      {formatDateBR(item.dueDate)}
                     </td>
                     <td className="font-data whitespace-nowrap px-4 py-3 text-right font-semibold text-[#18181B]">
                       {formatCurrency(item.amount)}
