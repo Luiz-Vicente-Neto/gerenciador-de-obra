@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BookOpen,
   HardHat,
   Layers,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { DashboardView } from "@/components/dashboard/DashboardView";
+import { DiaryView } from "@/components/diary/DiaryView";
 import { ExpensesView } from "@/components/expenses/ExpensesView";
 import {
   QuickExpenseModal,
@@ -36,16 +38,21 @@ import { SupabaseObraRepository } from "@/lib/repository/supabaseRepository";
 import type { ObraRepository } from "@/lib/repository/types";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
+  CreateDailyLogInput,
   CreateExpenseInput,
   CreateMaterialInput,
   CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
   CreateSupplierInput,
+  DailyLog,
   Expense,
+  InviteMemberInput,
   MaterialItem,
+  MemberRole,
   Phase,
   Project,
+  ProjectMember,
   Supplier,
   UpdateMaterialInput,
   UpdatePhaseInput,
@@ -53,7 +60,14 @@ import type {
   UpdateSupplierInput,
 } from "@/types/obra";
 
-type AppTab = "dashboard" | "expenses" | "phases" | "materials" | "suppliers" | "settings";
+type AppTab =
+  | "dashboard"
+  | "expenses"
+  | "phases"
+  | "materials"
+  | "suppliers"
+  | "diary"
+  | "settings";
 type SessionMode = "checking" | "unauthenticated" | "demo" | "supabase";
 
 const DEMO_SESSION_KEY = "obratrack_session_demo_v1";
@@ -68,6 +82,8 @@ export function ObraApp() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [materials, setMaterials] = useState<MaterialItem[]>([]);
+  const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
+  const [members, setMembers] = useState<ProjectMember[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
@@ -144,17 +160,27 @@ export function ObraApp() {
 
   const loadProjectDetails = useCallback(
     async (repo: ObraRepository, projectId: string) => {
-      const [loadedPhases, loadedExpenses, loadedSuppliers, loadedMaterials] =
-        await Promise.all([
-          repo.listPhases(projectId),
-          repo.listExpenses(projectId),
-          repo.listSuppliers(projectId),
-          repo.listMaterials(projectId),
-        ]);
+      const [
+        loadedPhases,
+        loadedExpenses,
+        loadedSuppliers,
+        loadedMaterials,
+        loadedLogs,
+        loadedMembers,
+      ] = await Promise.all([
+        repo.listPhases(projectId),
+        repo.listExpenses(projectId),
+        repo.listSuppliers(projectId),
+        repo.listMaterials(projectId),
+        repo.listDailyLogs(projectId),
+        repo.listProjectMembers(projectId),
+      ]);
       setPhases(loadedPhases);
       setExpenses(loadedExpenses);
       setSuppliers(loadedSuppliers);
       setMaterials(loadedMaterials);
+      setDailyLogs(loadedLogs);
+      setMembers(loadedMembers);
     },
     []
   );
@@ -173,6 +199,8 @@ export function ObraApp() {
           setExpenses([]);
           setSuppliers([]);
           setMaterials([]);
+          setDailyLogs([]);
+          setMembers([]);
           setNewProjectOpen(true);
           return;
         }
@@ -226,6 +254,8 @@ export function ObraApp() {
     setExpenses([]);
     setSuppliers([]);
     setMaterials([]);
+    setDailyLogs([]);
+    setMembers([]);
     setUserEmail(null);
     setSessionMode("unauthenticated");
   }
@@ -375,6 +405,54 @@ export function ObraApp() {
     setQuickExpenseOpen(true);
   }
 
+  async function handleCreateDailyLog(input: CreateDailyLogInput) {
+    if (!repository || !activeProject) return;
+    const created = await repository.createDailyLog(activeProject.id, input);
+    setDailyLogs((prev) =>
+      [created, ...prev].sort((a, b) => b.logDate.localeCompare(a.logDate))
+    );
+  }
+
+  async function handleToggleDailyLogIssue(
+    logId: string,
+    issueId: string,
+    resolved: boolean
+  ) {
+    if (!repository) return;
+    const updated = await repository.toggleDailyLogIssue(logId, issueId, resolved);
+    setDailyLogs((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+  }
+
+  async function handleDeleteDailyLog(logId: string) {
+    if (!repository) return;
+    await repository.deleteDailyLog(logId);
+    setDailyLogs((prev) => prev.filter((l) => l.id !== logId));
+  }
+
+  async function handleInviteMember(input: InviteMemberInput) {
+    if (!repository || !activeProject) return;
+    const created = await repository.inviteProjectMember(activeProject.id, input);
+    setMembers((prev) => [...prev, created]);
+  }
+
+  async function handleUpdateMemberRole(
+    memberId: string,
+    role: Exclude<MemberRole, "owner">,
+    status: "ativo" | "pendente"
+  ) {
+    if (!repository) return;
+    await repository.updateProjectMemberRole(memberId, role, status);
+    setMembers((prev) =>
+      prev.map((m) => (m.id === memberId && m.status === status ? { ...m, role } : m))
+    );
+  }
+
+  async function handleRemoveMember(memberId: string, status: "ativo" | "pendente") {
+    if (!repository) return;
+    await repository.removeProjectMember(memberId, status);
+    setMembers((prev) => prev.filter((m) => !(m.id === memberId && m.status === status)));
+  }
+
   async function handleDeleteExpense(expenseId: string) {
     if (!repository) return;
     await repository.deleteExpense(expenseId);
@@ -454,11 +532,18 @@ export function ObraApp() {
       showInMobileBar: true,
     },
     {
+      id: "diary",
+      label: "Diário de Obra",
+      mobileLabel: "Diário",
+      icon: BookOpen,
+      showInMobileBar: true,
+    },
+    {
       id: "suppliers",
       label: "Fornecedores",
       mobileLabel: "Contatos",
       icon: Users,
-      showInMobileBar: true,
+      showInMobileBar: false,
     },
     {
       id: "settings",
@@ -559,6 +644,18 @@ export function ObraApp() {
         </div>
 
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("suppliers")}
+            aria-label="Fornecedores e contatos"
+            className={`rounded-lg p-2 ${
+              activeTab === "suppliers"
+                ? "bg-orange-50 text-orange-700"
+                : "text-slate-500 hover:bg-slate-100"
+            }`}
+          >
+            <Users className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab("settings")}
@@ -673,13 +770,30 @@ export function ObraApp() {
               />
             )}
 
+            {activeTab === "diary" && (
+              <DiaryView
+                logs={dailyLogs}
+                phases={phases}
+                onCreateLog={handleCreateDailyLog}
+                onToggleIssue={handleToggleDailyLogIssue}
+                onDeleteLog={handleDeleteDailyLog}
+                onResolvePhotoUrl={(path) =>
+                  repository ? repository.getPhotoUrl(path) : Promise.resolve(null)
+                }
+              />
+            )}
+
             {activeTab === "settings" && (
               <SettingsView
                 project={activeProject}
                 projects={projects}
+                members={members}
                 mode={sessionMode === "supabase" ? "supabase" : "demo"}
                 onSelectProject={handleSelectProject}
                 onUpdateProject={handleUpdateProject}
+                onInviteMember={handleInviteMember}
+                onUpdateMemberRole={handleUpdateMemberRole}
+                onRemoveMember={handleRemoveMember}
                 onOpenNewProject={() => setNewProjectOpen(true)}
                 onResetDemo={sessionMode === "demo" ? handleResetDemo : undefined}
               />

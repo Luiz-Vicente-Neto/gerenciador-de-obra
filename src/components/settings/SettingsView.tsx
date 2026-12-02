@@ -1,16 +1,42 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, Check, Loader2, Plus, RotateCcw } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Loader2,
+  MailPlus,
+  Plus,
+  RotateCcw,
+  Shield,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import type { Project, UpdateProjectInput } from "@/types/obra";
+import { isValidInviteEmail } from "@/lib/domain/diary";
+import { MEMBER_ROLE_LABELS } from "@/lib/domain/templates";
+import type {
+  InviteMemberInput,
+  MemberRole,
+  Project,
+  ProjectMember,
+  UpdateProjectInput,
+} from "@/types/obra";
 
 interface SettingsViewProps {
   project: Project;
   projects: Project[];
+  members: ProjectMember[];
   mode: "supabase" | "demo";
   onSelectProject: (projectId: string) => void;
   onUpdateProject: (projectId: string, input: UpdateProjectInput) => Promise<void>;
+  onInviteMember: (input: InviteMemberInput) => Promise<void>;
+  onUpdateMemberRole: (
+    memberId: string,
+    role: Exclude<MemberRole, "owner">,
+    status: "ativo" | "pendente"
+  ) => Promise<void>;
+  onRemoveMember: (memberId: string, status: "ativo" | "pendente") => Promise<void>;
   onOpenNewProject: () => void;
   onResetDemo?: () => void;
 }
@@ -18,9 +44,13 @@ interface SettingsViewProps {
 export function SettingsView({
   project,
   projects,
+  members,
   mode,
   onSelectProject,
   onUpdateProject,
+  onInviteMember,
+  onUpdateMemberRole,
+  onRemoveMember,
   onOpenNewProject,
   onResetDemo,
 }: SettingsViewProps) {
@@ -31,6 +61,38 @@ export function SettingsView({
   const [targetEndDate, setTargetEndDate] = useState(project.targetEndDate);
   const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
+
+  // Estado do formulário de convite colaborativo
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"editor" | "viewer">("editor");
+  const [inviting, setInviting] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
+
+  async function handleInviteSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!isValidInviteEmail(inviteEmail)) {
+      setInviteError("Digite um endereço de e-mail válido.");
+      return;
+    }
+
+    setInviting(true);
+    setInviteError(null);
+    setInviteSuccess(null);
+    try {
+      await onInviteMember({ email: inviteEmail.trim(), role: inviteRole });
+      setInviteSuccess(
+        mode === "supabase"
+          ? `Convite registrado para ${inviteEmail.trim()}. Assim que a pessoa fizer login com este e-mail, a obra aparecerá automaticamente.`
+          : `Convite adicionado para ${inviteEmail.trim()} no Modo Demonstração.`
+      );
+      setInviteEmail("");
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : "Erro ao enviar convite.");
+    } finally {
+      setInviting(false);
+    }
+  }
 
   useEffect(() => {
     setName(project.name);
@@ -230,6 +292,149 @@ export function SettingsView({
           </div>
         </div>
       </div>
+
+      {/* Compartilhamento Colaborativo da Obra */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
+              <UserPlus className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Equipe e Compartilhamento da Obra
+              </h2>
+              <p className="text-xs text-slate-500">
+                Convide cônjuge, arquiteto ou mestre de obras definindo quem pode editar ou apenas
+                acompanhar.
+              </p>
+            </div>
+          </div>
+
+          <Badge variant="default">
+            <Shield className="h-3 w-3" />
+            Protegido por RLS
+          </Badge>
+        </div>
+
+        {/* Formulário de convite */}
+        <form onSubmit={handleInviteSubmit} className="mt-5 grid gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-6">
+            <label className="block text-xs font-medium text-slate-700">
+              E-mail do convidado
+            </label>
+            <input
+              type="email"
+              required
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              placeholder="nome@exemplo.com"
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <label className="block text-xs font-medium text-slate-700">Permissão</label>
+            <select
+              value={inviteRole}
+              onChange={(e) => setInviteRole(e.target.value as "editor" | "viewer")}
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+            >
+              <option value="editor">Editor (lança dados)</option>
+              <option value="viewer">Visualizador (leitura)</option>
+            </select>
+          </div>
+
+          <div className="flex items-end sm:col-span-3">
+            <button
+              type="submit"
+              disabled={inviting}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+            >
+              {inviting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MailPlus className="h-4 w-4" />
+              )}
+              Convidar
+            </button>
+          </div>
+        </form>
+
+        {inviteError && (
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            {inviteError}
+          </div>
+        )}
+
+        {inviteSuccess && (
+          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+            {inviteSuccess}
+          </div>
+        )}
+
+        {/* Lista de membros e convites */}
+        <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">
+          {members.map((member) => {
+            const isOwner = member.role === "owner";
+            return (
+              <div
+                key={`${member.status}-${member.id}`}
+                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {member.displayName}
+                    </p>
+                    <Badge variant={member.status === "ativo" ? "success" : "warning"}>
+                      {member.status === "ativo" ? "Ativo" : "Convite pendente"}
+                    </Badge>
+                  </div>
+                  <p className="truncate text-xs text-slate-500">{member.email}</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {isOwner ? (
+                    <Badge variant="brand">{MEMBER_ROLE_LABELS.owner}</Badge>
+                  ) : (
+                    <>
+                      <select
+                        value={member.role}
+                        onChange={(e) =>
+                          onUpdateMemberRole(
+                            member.id,
+                            e.target.value as Exclude<MemberRole, "owner">,
+                            member.status
+                          )
+                        }
+                        aria-label={`Permissão de ${member.email}`}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-orange-600"
+                      >
+                        <option value="editor">Editor</option>
+                        <option value="viewer">Visualizador</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Remover acesso de "${member.email}" desta obra?`)) {
+                            onRemoveMember(member.id, member.status);
+                          }
+                        }}
+                        aria-label={`Remover ${member.email}`}
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
