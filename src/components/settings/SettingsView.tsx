@@ -126,12 +126,12 @@ export function SettingsView({
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E4E2DD] pb-4">
-        <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-          Parâmetros &amp; Controle de Acesso
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
           Configurações da Obra
         </h1>
+        <p className="mt-1 text-xs text-[#52525B]">
+          Parâmetros globais, troca de obra ativa, persistência e controle de acesso por equipe.
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">

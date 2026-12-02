@@ -105,22 +105,18 @@ export function PhasesView({
       {/* Cabeçalho */}
       <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-            Cronograma Físico-Financeiro
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Etapas da Obra
           </h1>
-          <p className="mt-0.5 text-xs text-[#52525B]">
+          <p className="mt-1 text-xs text-[#52525B]">
             <span className="font-data font-semibold text-[#15803D]">{completedCount}</span>{" "}
-            concluídas •{" "}
+            concluídas ·{" "}
             <span className="font-data font-semibold text-[#B45309]">{inProgressCount}</span> em
-            execução • Alocado:{" "}
+            execução · Alocado:{" "}
             <span className="font-data font-semibold text-[#18181B]">
               {formatCurrency(totalPlannedInPhases)}
             </span>{" "}
-            de{" "}
-            <span className="font-data">{formatCurrency(projectTotalBudget)}</span>
+            de <span className="font-data">{formatCurrency(projectTotalBudget)}</span>
           </p>
         </div>
 
@@ -249,41 +245,25 @@ export function PhasesView({
                     </p>
                   </div>
 
-                  {/* Avanço Físico */}
+                  {/* Avanço Físico — limpo sem régua repetida em todas as linhas */}
                   <div className="lg:col-span-3">
-                    <div className="flex items-center justify-between text-xs lg:justify-end lg:gap-2">
+                    <div className="flex items-center gap-3">
                       <span className="text-[11px] text-[#52525B] lg:hidden">Avanço físico</span>
-                      <span className="font-data font-bold text-[#15803D]">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={phase.progressPct}
+                        onChange={(e) =>
+                          onUpdatePhase(phase.id, { progressPct: Number(e.target.value) })
+                        }
+                        aria-label={`Progresso da etapa ${phase.name}`}
+                        className="h-1.5 flex-1 cursor-pointer accent-[#15803D]"
+                      />
+                      <span className="font-data w-10 shrink-0 text-right text-xs font-bold text-[#15803D]">
                         {phase.progressPct}%
                       </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={phase.progressPct}
-                      onChange={(e) =>
-                        onUpdatePhase(phase.id, { progressPct: Number(e.target.value) })
-                      }
-                      aria-label={`Progresso da etapa ${phase.name}`}
-                      className="mt-1 w-full cursor-pointer accent-[#15803D]"
-                    />
-                    <div className="flex justify-between">
-                      {[0, 25, 50, 75, 100].map((mark) => (
-                        <button
-                          key={mark}
-                          type="button"
-                          onClick={() => onUpdatePhase(phase.id, { progressPct: mark })}
-                          className={`font-data rounded px-1 py-0.5 text-[10px] transition ${
-                            phase.progressPct === mark
-                              ? "font-semibold text-[#15803D]"
-                              : "text-[#52525B] hover:text-[#18181B]"
-                          }`}
-                        >
-                          {mark}%
-                        </button>
-                      ))}
                     </div>
                   </div>
 

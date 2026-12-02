@@ -209,13 +209,10 @@ export function DiaryView({
       {/* Cabeçalho */}
       <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-            Relatório de Campo
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Diário de Obra e Fotos
           </h1>
-          <p className="mt-0.5 text-xs text-[#52525B]">
+          <p className="mt-1 text-xs text-[#52525B]">
             Registro cronológico de clima, efetivo em obra, pendências técnicas e fotos por etapa.
           </p>
         </div>
@@ -233,25 +230,33 @@ export function DiaryView({
         </button>
       </div>
 
-      {/* Faixa de 4 indicadores */}
-      <section className="grid overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-2 xl:grid-cols-4">
-        <div className="border-b border-[#E4E2DD] p-4 sm:border-r xl:border-b-0">
-          <span className="text-xs font-medium text-[#52525B]">Registros</span>
-          <p className="font-data mt-1 text-2xl font-bold text-[#18181B]">{summary.totalLogs}</p>
+      {/* Faixa de 4 indicadores — rótulos padronizados */}
+      <section className="grid grid-cols-2 overflow-hidden rounded-lg border border-[#E4E2DD] bg-white xl:grid-cols-4">
+        <div className="border-r border-b border-[#E4E2DD] p-4 xl:border-b-0">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Registros
+          </span>
+          <p className="font-data mt-1.5 text-2xl font-bold text-[#18181B]">{summary.totalLogs}</p>
         </div>
         <div className="border-b border-[#E4E2DD] p-4 xl:border-r xl:border-b-0">
-          <span className="text-xs font-medium text-[#52525B]">Fotos arquivadas</span>
-          <p className="font-data mt-1 text-2xl font-bold text-[#18181B]">{summary.totalPhotos}</p>
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Fotos arquivadas
+          </span>
+          <p className="font-data mt-1.5 text-2xl font-bold text-[#18181B]">{summary.totalPhotos}</p>
         </div>
-        <div className="border-b border-[#E4E2DD] p-4 sm:border-r sm:border-b-0">
-          <span className="text-xs font-medium text-[#52525B]">Pendências abertas</span>
-          <p className="font-data mt-1 text-2xl font-bold text-[#B45309]">
+        <div className="border-r border-[#E4E2DD] p-4">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Pendências abertas
+          </span>
+          <p className="font-data mt-1.5 text-2xl font-bold text-[#B45309]">
             {summary.openIssuesCount}
           </p>
         </div>
         <div className="p-4">
-          <span className="text-xs font-medium text-[#52525B]">Pendências resolvidas</span>
-          <p className="font-data mt-1 text-2xl font-bold text-[#15803D]">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Pendências resolvidas
+          </span>
+          <p className="font-data mt-1.5 text-2xl font-bold text-[#15803D]">
             {summary.resolvedIssuesCount}
           </p>
         </div>

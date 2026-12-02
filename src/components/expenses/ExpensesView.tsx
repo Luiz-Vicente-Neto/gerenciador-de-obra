@@ -121,15 +121,13 @@ export function ExpensesView({
       {/* Cabeçalho */}
       <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-            Lançamentos &amp; Fluxo de Parcelas
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Extrato Financeiro
           </h1>
-          <p className="mt-0.5 text-xs text-[#52525B]">
+          <p className="mt-1 text-xs text-[#52525B]">
             <span className="font-data font-semibold text-[#18181B]">{filtered.length}</span>{" "}
-            {filtered.length === 1 ? "lançamento listado" : "lançamentos listados"}
+            {filtered.length === 1 ? "lançamento listado" : "lançamentos listados"} · Fluxo de
+            pagamentos e parcelas
           </p>
         </div>
 
@@ -146,7 +144,7 @@ export function ExpensesView({
           <button
             type="button"
             onClick={onOpenNewExpense}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A] lg:hidden"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Novo Lançamento
@@ -154,23 +152,29 @@ export function ExpensesView({
         </div>
       </div>
 
-      {/* Faixa de totalizadores 1px */}
-      <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
-        <div className="border-r border-[#E4E2DD] px-4 py-3.5">
-          <span className="block text-[11px] font-medium text-[#52525B]">Total filtrado</span>
-          <span className="font-data mt-1 block text-base font-bold text-[#18181B] sm:text-lg">
+      {/* Faixa de totalizadores 1px — responsiva sem colisão no mobile */}
+      <div className="grid grid-cols-1 divide-y divide-[#E4E2DD] overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Total filtrado
+          </span>
+          <span className="font-data text-base font-bold text-[#18181B] sm:mt-1.5 sm:block sm:text-xl">
             {formatCurrency(filteredTotal)}
           </span>
         </div>
-        <div className="border-r border-[#E4E2DD] px-4 py-3.5">
-          <span className="block text-[11px] font-medium text-[#52525B]">Pago</span>
-          <span className="font-data mt-1 block text-base font-bold text-[#15803D] sm:text-lg">
+        <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Pago
+          </span>
+          <span className="font-data text-base font-bold text-[#15803D] sm:mt-1.5 sm:block sm:text-xl">
             {formatCurrency(filteredPaid)}
           </span>
         </div>
-        <div className="px-4 py-3.5">
-          <span className="block text-[11px] font-medium text-[#52525B]">Pendente</span>
-          <span className="font-data mt-1 block text-base font-bold text-[#B45309] sm:text-lg">
+        <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Pendente
+          </span>
+          <span className="font-data text-base font-bold text-[#B45309] sm:mt-1.5 sm:block sm:text-xl">
             {formatCurrency(filteredPending)}
           </span>
         </div>

@@ -590,7 +590,7 @@ export function ObraApp() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-xs font-medium transition ${
+                className={`flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-[#EA580C]/35 ${
                   active
                     ? "border-[#E4E2DD] bg-white font-semibold text-[#18181B]"
                     : "border-transparent text-[#52525B] hover:bg-[#E4E2DD]/50 hover:text-[#18181B]"
@@ -642,12 +642,22 @@ export function ObraApp() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          {activeProject && (
+            <button
+              type="button"
+              onClick={handleOpenNewExpenseBlank}
+              className="mr-1 inline-flex items-center gap-1 rounded-md bg-[#EA580C] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#C2410C]"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+              Lançar
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab("suppliers")}
             aria-label="Fornecedores e contatos"
-            className={`rounded-md border p-2 ${
+            className={`rounded-md border p-1.5 ${
               activeTab === "suppliers"
                 ? "border-[#E4E2DD] bg-white text-[#EA580C]"
                 : "border-transparent text-[#52525B] hover:bg-white/60"
@@ -659,7 +669,7 @@ export function ObraApp() {
             type="button"
             onClick={() => setActiveTab("settings")}
             aria-label="Configurações da obra"
-            className={`rounded-md border p-2 ${
+            className={`rounded-md border p-1.5 ${
               activeTab === "settings"
                 ? "border-[#E4E2DD] bg-white text-[#EA580C]"
                 : "border-transparent text-[#52525B] hover:bg-white/60"
@@ -671,7 +681,7 @@ export function ObraApp() {
             type="button"
             onClick={handleLogout}
             aria-label="Sair"
-            className="rounded-md p-2 text-[#52525B] hover:bg-white/60"
+            className="rounded-md p-1.5 text-[#52525B] hover:bg-white/60"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -801,20 +811,7 @@ export function ObraApp() {
         )}
       </main>
 
-      {/* Botão flutuante Mobile — Canto técnico 8px */}
-      {activeProject && (
-        <button
-          type="button"
-          onClick={handleOpenNewExpenseBlank}
-          aria-label="Novo lançamento"
-          className="fixed right-4 bottom-20 z-30 flex items-center gap-1.5 rounded-lg border border-[#C2410C] bg-[#EA580C] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C2410C] lg:hidden"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2} />
-          Lançar
-        </button>
-      )}
-
-      {/* Barra de navegação inferior Mobile — Sólida sem backdrop-blur */}
+      {/* Barra de navegação inferior Mobile — Sólida sem FAB sobrepondo conteúdo */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#E4E2DD] bg-[#EFECE6] px-1 py-1.5 lg:hidden">
         {navItems
           .filter((item) => item.showInMobileBar)

@@ -14,7 +14,6 @@ import {
   Trash2,
   TrendingDown,
 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import {
   calculateMaterialsSummary,
@@ -243,15 +242,11 @@ export function MaterialsView({
       {/* Cabeçalho */}
       <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-            Suprimentos &amp; Mapa de Cotações
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Materiais e Cotações
           </h1>
-          <p className="mt-0.5 text-xs text-[#52525B]">
-            Compare propostas com frete incluído e converta pedidos fechados em lançamentos
-            financeiros.
+          <p className="mt-1 text-xs text-[#52525B]">
+            Mapa comparativo de insumos com frete e conversão direta para o financeiro.
           </p>
         </div>
 
@@ -265,10 +260,12 @@ export function MaterialsView({
         </button>
       </div>
 
-      {/* Faixa de 4 KPIs em grade 1px */}
+      {/* Faixa de 4 KPIs em grade 1px — rótulos técnicos padronizados */}
       <section className="grid overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-2 xl:grid-cols-4">
         <div className="border-b border-[#E4E2DD] p-4 sm:border-r xl:border-b-0">
-          <span className="text-xs font-medium text-[#52525B]">Total listado</span>
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Total listado
+          </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#18181B]">
             {formatCurrency(summary.totalEstimatedOrQuoted)}
           </p>
@@ -276,19 +273,23 @@ export function MaterialsView({
         </div>
 
         <div className="border-b border-[#E4E2DD] p-4 xl:border-r xl:border-b-0">
-          <span className="text-xs font-medium text-[#52525B]">Pendente de compra</span>
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Pendente de compra
+          </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#B45309]">
             {formatCurrency(summary.pendingPurchaseTotal)}
           </p>
           <p className="font-data mt-1 text-[11px] text-[#52525B]">
-            {summary.toBuyCount} a comprar • {summary.quotedCount} cotados
+            {summary.toBuyCount} a comprar · {summary.quotedCount} cotados
           </p>
         </div>
 
         <div className="border-b border-[#E4E2DD] p-4 sm:border-r sm:border-b-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#52525B]">Economia em cotações</span>
-            <TrendingDown className="h-4 w-4 text-[#15803D]" strokeWidth={1.75} />
+            <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+              Economia em cotações
+            </span>
+            <TrendingDown className="h-3.5 w-3.5 text-[#15803D]" strokeWidth={1.75} />
           </div>
           <p className="font-data mt-1.5 text-xl font-bold text-[#15803D]">
             {formatCurrency(summary.totalSavingsFromQuotes)}
@@ -297,7 +298,9 @@ export function MaterialsView({
         </div>
 
         <div className="p-4">
-          <span className="text-xs font-medium text-[#52525B]">Entregues na obra</span>
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            Entregues na obra
+          </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#18181B]">
             {summary.deliveredCount}/{summary.totalItems}
           </p>
@@ -417,27 +420,28 @@ export function MaterialsView({
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            {item.status === "a_comprar" && (
-                              <Badge variant="warning">A comprar</Badge>
-                            )}
-                            <select
-                              value={item.status}
-                              onChange={(e) =>
-                                onUpdateMaterial(item.id, {
-                                  status: e.target.value as MaterialStatus,
-                                })
-                              }
-                              aria-label={`Alterar status de ${item.name}`}
-                              className="rounded border border-[#E4E2DD] bg-[#F7F6F2] px-2 py-1 text-[11px] font-medium text-[#18181B] outline-none focus:border-[#EA580C]"
-                            >
-                              {Object.entries(MATERIAL_STATUS_LABELS).map(([key, label]) => (
-                                <option key={key} value={key}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          <select
+                            value={item.status}
+                            onChange={(e) =>
+                              onUpdateMaterial(item.id, {
+                                status: e.target.value as MaterialStatus,
+                              })
+                            }
+                            aria-label={`Alterar status de ${item.name}`}
+                            className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold outline-none transition focus:border-[#EA580C] ${
+                              item.status === "a_comprar"
+                                ? "border-[#FDE68A] bg-[#FEF3C7] text-[#B45309]"
+                                : item.status === "entregue"
+                                  ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]"
+                                  : "border-[#E4E2DD] bg-[#F7F6F2] text-[#18181B]"
+                            }`}
+                          >
+                            {Object.entries(MATERIAL_STATUS_LABELS).map(([key, label]) => (
+                              <option key={key} value={key}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
                         </td>
 
                         <td className="font-data whitespace-nowrap px-4 py-3 text-right font-medium text-[#18181B]">
@@ -475,7 +479,7 @@ export function MaterialsView({
                               <button
                                 type="button"
                                 onClick={() => onConvertToExpense(item)}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-1 text-[11px] font-semibold text-[#EA580C] transition hover:bg-[#EA580C] hover:text-white"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E2DD] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181B] transition hover:border-[#EA580C] hover:text-[#EA580C]"
                               >
                                 <ArrowRightCircle className="h-3 w-3" strokeWidth={1.75} />
                                 Lançar

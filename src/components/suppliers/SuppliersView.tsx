@@ -150,15 +150,12 @@ export function SuppliersView({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
-            Diretório Operacional
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Fornecedores e Mão de Obra
           </h1>
-          <p className="mt-0.5 text-xs text-[#52525B]">
+          <p className="mt-1 text-xs text-[#52525B]">
             <span className="font-data font-semibold text-[#18181B]">{suppliers.length}</span>{" "}
-            parceiros cadastrados com acesso rápido a WhatsApp, PIX e histórico de pagamentos.
+            parceiros cadastrados · WhatsApp, chaves PIX e total lançado por fornecedor.
           </p>
         </div>
 
