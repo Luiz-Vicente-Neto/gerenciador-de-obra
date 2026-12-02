@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -119,17 +119,17 @@ export function ExpensesView({
   return (
     <div className="space-y-5">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-orange-700 uppercase">
-            Lançamentos &amp; Parcelas
+          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
+            Lançamentos &amp; Fluxo de Parcelas
           </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Extrato Financeiro
           </h1>
-          <p className="text-sm text-slate-500">
-            {filtered.length}{" "}
-            {filtered.length === 1 ? "lançamento encontrado" : "lançamentos encontrados"}
+          <p className="mt-0.5 text-xs text-[#52525B]">
+            <span className="font-data font-semibold text-[#18181B]">{filtered.length}</span>{" "}
+            {filtered.length === 1 ? "lançamento listado" : "lançamentos listados"}
           </p>
         </div>
 
@@ -138,57 +138,58 @@ export function ExpensesView({
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E2DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6] disabled:opacity-50"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
             Exportar CSV
           </button>
           <button
             type="button"
             onClick={onOpenNewExpense}
-            className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-800"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C]"
           >
-            <Plus className="h-4 w-4" />
-            Novo Gasto
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            Novo Lançamento
           </button>
         </div>
       </div>
 
-      {/* Resumo do filtro atual */}
-      <div className="grid grid-cols-3 gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-        <div>
-          <span className="block text-[11px] font-medium text-slate-500 uppercase">
-            Total filtrado
-          </span>
-          <span className="mt-1 block text-base font-bold text-slate-900 tabular-nums sm:text-lg">
+      {/* Faixa de totalizadores 1px */}
+      <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        <div className="border-r border-[#E4E2DD] px-4 py-3.5">
+          <span className="block text-[11px] font-medium text-[#52525B]">Total filtrado</span>
+          <span className="font-data mt-1 block text-base font-bold text-[#18181B] sm:text-lg">
             {formatCurrency(filteredTotal)}
           </span>
         </div>
-        <div>
-          <span className="block text-[11px] font-medium text-slate-500 uppercase">Pago</span>
-          <span className="mt-1 block text-base font-bold text-emerald-700 tabular-nums sm:text-lg">
+        <div className="border-r border-[#E4E2DD] px-4 py-3.5">
+          <span className="block text-[11px] font-medium text-[#52525B]">Pago</span>
+          <span className="font-data mt-1 block text-base font-bold text-[#15803D] sm:text-lg">
             {formatCurrency(filteredPaid)}
           </span>
         </div>
-        <div>
-          <span className="block text-[11px] font-medium text-slate-500 uppercase">Pendente</span>
-          <span className="mt-1 block text-base font-bold text-amber-700 tabular-nums sm:text-lg">
+        <div className="px-4 py-3.5">
+          <span className="block text-[11px] font-medium text-[#52525B]">Pendente</span>
+          <span className="font-data mt-1 block text-base font-bold text-[#B45309] sm:text-lg">
             {formatCurrency(filteredPending)}
           </span>
         </div>
       </div>
 
-      {/* Barra de busca e filtros */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-        <div className="grid gap-3 md:grid-cols-12">
+      {/* Filtros rápidos */}
+      <div className="rounded-lg border border-[#E4E2DD] bg-white p-3.5">
+        <div className="grid gap-2.5 md:grid-cols-12">
           <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
+              strokeWidth={1.75}
+            />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por item, fornecedor ou observação..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm outline-none transition focus:border-orange-600 focus:bg-white"
+              placeholder="Buscar descrição, fornecedor ou observação..."
+              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none transition focus:border-[#EA580C] focus:bg-white"
             />
           </div>
 
@@ -196,10 +197,10 @@ export function ExpensesView({
             <select
               value={phaseFilter}
               onChange={(e) => setPhaseFilter(e.target.value)}
-              aria-label="Filtrar por fase"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-orange-600 focus:bg-white"
+              aria-label="Filtrar por etapa"
+              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
             >
-              <option value="all">Todas as fases</option>
+              <option value="all">Todas as etapas</option>
               <option value="none">Geral da obra</option>
               {phases.map((phase) => (
                 <option key={phase.id} value={phase.id}>
@@ -214,7 +215,7 @@ export function ExpensesView({
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as ExpenseCategory | "all")}
               aria-label="Filtrar por categoria"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-orange-600 focus:bg-white"
+              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
             >
               <option value="all">Categorias</option>
               {Object.entries(EXPENSE_CATEGORY_LABELS).map(([key, label]) => (
@@ -230,7 +231,7 @@ export function ExpensesView({
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as ExpenseStatus | "all")}
               aria-label="Filtrar por status"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-orange-600 focus:bg-white"
+              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
             >
               <option value="all">Todos status</option>
               <option value="pago">Pago</option>
@@ -241,177 +242,194 @@ export function ExpensesView({
         </div>
       </div>
 
-      {/* Lista de despesas */}
+      {/* Tabela técnica com cabeçalho fixo */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <Filter className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm font-medium text-slate-700">
-            Nenhum lançamento encontrado com os filtros atuais.
+        <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
+          <Filter className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+          <p className="mt-2 text-sm font-semibold text-[#18181B]">
+            Nenhum lançamento encontrado para os filtros aplicados.
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Limpe os filtros ou clique em <strong>Novo Gasto</strong> para registrar uma despesa.
+          <p className="mt-1 text-xs text-[#52525B]">
+            Ajuste os filtros acima ou clique em Novo Lançamento.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((expense) => {
-            const phaseName = expense.phaseId
-              ? (phaseMap.get(expense.phaseId) ?? "Sem fase")
-              : "Geral da obra";
-            const paidCount = expense.installments.filter((i) => i.status === "pago").length;
-            const totalInstallments = Math.max(1, expense.installments.length);
-            const isExpanded = expandedId === expense.id;
+        <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+          <div className="max-h-[68vh] overflow-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] text-[11px] font-semibold text-[#52525B] uppercase">
+                <tr>
+                  <th className="px-4 py-2.5">Data</th>
+                  <th className="px-4 py-2.5">Lançamento / Fornecedor</th>
+                  <th className="px-4 py-2.5">Etapa / Categoria</th>
+                  <th className="px-4 py-2.5">Situação</th>
+                  <th className="px-4 py-2.5 text-right">Valor</th>
+                  <th className="px-4 py-2.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DD]">
+                {filtered.map((expense) => {
+                  const phaseName = expense.phaseId
+                    ? (phaseMap.get(expense.phaseId) ?? "Sem etapa")
+                    : "Geral da obra";
+                  const paidCount = expense.installments.filter((i) => i.status === "pago").length;
+                  const totalInstallments = Math.max(1, expense.installments.length);
+                  const isExpanded = expandedId === expense.id;
 
-            return (
-              <article
-                key={expense.id}
-                className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition hover:border-slate-300"
-              >
-                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-slate-400">
-                        {formatDateBR(expense.expenseDate)}
-                      </span>
-                      <Badge
-                        variant={
-                          expense.status === "pago"
-                            ? "success"
-                            : expense.status === "parcial"
-                              ? "info"
-                              : "warning"
-                        }
-                      >
-                        {expense.status === "pago"
-                          ? "Pago"
-                          : expense.status === "parcial"
-                            ? `Parcial (${paidCount}/${totalInstallments})`
-                            : "Pendente"}
-                      </Badge>
-                      <Badge variant="default">
-                        {EXPENSE_CATEGORY_LABELS[expense.category]}
-                      </Badge>
-                      <span className="text-xs text-slate-500">• {phaseName}</span>
-                    </div>
+                  return (
+                    <Fragment key={expense.id}>
+                      <tr className="transition hover:bg-[#F7F6F2]/70">
+                        <td className="font-data whitespace-nowrap px-4 py-3 font-medium text-[#52525B]">
+                          {formatDateBR(expense.expenseDate)}
+                        </td>
 
-                    <h3 className="mt-1.5 text-sm font-semibold text-slate-900 sm:text-base">
-                      {expense.description}
-                    </h3>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-[#18181B]">{expense.description}</p>
+                          <p className="mt-0.5 text-[11px] text-[#52525B]">
+                            {expense.supplierName ? `${expense.supplierName} • ` : ""}
+                            {PAYMENT_METHOD_LABELS[expense.paymentMethod]}
+                            {expense.notes ? ` • ${expense.notes}` : ""}
+                          </p>
+                        </td>
 
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {expense.supplierName ? `${expense.supplierName} • ` : ""}
-                      {PAYMENT_METHOD_LABELS[expense.paymentMethod]}
-                      {expense.notes ? ` • ${expense.notes}` : ""}
-                    </p>
-                  </div>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-[#18181B]">{phaseName}</p>
+                          <span className="mt-0.5 inline-block text-[11px] text-[#52525B]">
+                            {EXPENSE_CATEGORY_LABELS[expense.category]}
+                          </span>
+                        </td>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0">
-                    <div className="text-left sm:text-right">
-                      <p className="text-base font-bold text-slate-900 tabular-nums">
-                        {formatCurrency(expense.totalAmount)}
-                      </p>
-                      {expense.status !== "pago" && (
-                        <p className="text-[11px] font-medium text-amber-700 tabular-nums">
-                          Falta {formatCurrency(getExpensePendingAmount(expense))}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      {expense.receiptUrl && (
-                        <button
-                          type="button"
-                          onClick={() => handleViewReceipt(expense)}
-                          title="Ver comprovante"
-                          className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
-                        >
-                          <FileText className="h-4 w-4" />
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : expense.id)}
-                        title="Gerenciar parcelas"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-                      >
-                        Parcelas
-                        {isExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm(`Excluir o gasto "${expense.description}"?`)) {
-                            onDeleteExpense(expense.id);
-                          }
-                        }}
-                        aria-label={`Excluir ${expense.description}`}
-                        className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Detalhe interativo das parcelas */}
-                {isExpanded && (
-                  <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3">
-                    <p className="mb-2 text-xs font-semibold text-slate-600">
-                      Clique em uma parcela para marcar como paga ou pendente:
-                    </p>
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {expense.installments.map((inst) => {
-                        const isPaid = inst.status === "pago";
-                        return (
-                          <button
-                            key={inst.id}
-                            type="button"
-                            onClick={() =>
-                              onToggleInstallment(expense.id, inst.id, !isPaid)
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <Badge
+                            variant={
+                              expense.status === "pago"
+                                ? "success"
+                                : expense.status === "parcial"
+                                  ? "brand"
+                                  : "warning"
                             }
-                            className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
-                              isPaid
-                                ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
-                                : "border-slate-200 bg-white text-slate-700 hover:border-orange-300"
-                            }`}
                           >
-                            <span className="flex items-center gap-2">
-                              {isPaid ? (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            {expense.status === "pago"
+                              ? "Pago"
+                              : expense.status === "parcial"
+                                ? `Parcial ${paidCount}/${totalInstallments}`
+                                : "Pendente"}
+                          </Badge>
+                        </td>
+
+                        <td className="font-data whitespace-nowrap px-4 py-3 text-right">
+                          <p className="font-bold text-[#18181B]">
+                            {formatCurrency(expense.totalAmount)}
+                          </p>
+                          {expense.status !== "pago" && (
+                            <p className="text-[11px] font-medium text-[#B45309]">
+                              Saldo {formatCurrency(getExpensePendingAmount(expense))}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            {expense.receiptUrl && (
+                              <button
+                                type="button"
+                                onClick={() => handleViewReceipt(expense)}
+                                title="Ver comprovante"
+                                className="rounded-md border border-[#E4E2DD] bg-white p-1.5 text-[#52525B] transition hover:border-[#EA580C] hover:text-[#EA580C]"
+                              >
+                                <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setExpandedId(isExpanded ? null : expense.id)}
+                              className="font-data inline-flex items-center gap-1 rounded-md border border-[#E4E2DD] bg-white px-2 py-1 text-[11px] font-medium text-[#18181B] transition hover:bg-[#EFECE6]"
+                            >
+                              {paidCount}/{totalInstallments}
+                              {isExpanded ? (
+                                <ChevronUp className="h-3 w-3" strokeWidth={1.75} />
                               ) : (
-                                <Circle className="h-4 w-4 text-slate-300" />
+                                <ChevronDown className="h-3 w-3" strokeWidth={1.75} />
                               )}
-                              <span>
-                                <strong className="block">
-                                  Parcela {inst.installmentNumber}/{inst.totalInstallments}
-                                </strong>
-                                <span className="text-[11px] opacity-75">
-                                  Venc. {formatDateBR(inst.dueDate)}
-                                </span>
-                              </span>
-                            </span>
-                            <span className="font-bold tabular-nums">
-                              {formatCurrency(inst.amount)}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </article>
-            );
-          })}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`Excluir o lançamento "${expense.description}"?`)) {
+                                  onDeleteExpense(expense.id);
+                                }
+                              }}
+                              aria-label={`Excluir ${expense.description}`}
+                              className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-[#F7F6F2]">
+                          <td colSpan={6} className="px-5 py-3.5">
+                            <p className="mb-2 text-[11px] font-semibold text-[#52525B] uppercase">
+                              Parcelas — clique para alternar baixa
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                              {expense.installments.map((inst) => {
+                                const isPaid = inst.status === "pago";
+                                return (
+                                  <button
+                                    key={inst.id}
+                                    type="button"
+                                    onClick={() =>
+                                      onToggleInstallment(expense.id, inst.id, !isPaid)
+                                    }
+                                    className={`flex items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition ${
+                                      isPaid
+                                        ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]"
+                                        : "border-[#E4E2DD] bg-white text-[#18181B] hover:border-[#EA580C]"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      {isPaid ? (
+                                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                      ) : (
+                                        <Circle
+                                          className="h-3.5 w-3.5 text-[#A1A1AA]"
+                                          strokeWidth={1.75}
+                                        />
+                                      )}
+                                      <span>
+                                        <strong className="font-data block text-[11px]">
+                                          {inst.installmentNumber}/{inst.totalInstallments}
+                                        </strong>
+                                        <span className="font-data text-[10px] opacity-80">
+                                          {formatDateBR(inst.dueDate)}
+                                        </span>
+                                      </span>
+                                    </span>
+                                    <span className="font-data font-bold">
+                                      {formatCurrency(inst.amount)}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal de Visualização de Comprovante */}
+      {/* Modal de Comprovante */}
       <Modal
         open={Boolean(receiptPreview)}
         onClose={() => setReceiptPreview(null)}
@@ -425,14 +443,14 @@ export function ExpensesView({
               <iframe
                 src={receiptPreview.url}
                 title={receiptPreview.title}
-                className="h-[65vh] w-full rounded-xl border border-slate-200"
+                className="h-[65vh] w-full rounded-md border border-[#E4E2DD]"
               />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={receiptPreview.url}
                 alt={`Comprovante de ${receiptPreview.title}`}
-                className="mx-auto max-h-[65vh] rounded-xl border border-slate-200 object-contain"
+                className="mx-auto max-h-[65vh] rounded-md border border-[#E4E2DD] object-contain"
               />
             )}
             <div className="flex justify-end">
@@ -441,10 +459,10 @@ export function ExpensesView({
                 target="_blank"
                 rel="noreferrer"
                 download
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#27272A]"
               >
-                <Download className="h-3.5 w-3.5" />
-                Abrir / Baixar original
+                <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Baixar original
               </a>
             </div>
           </div>

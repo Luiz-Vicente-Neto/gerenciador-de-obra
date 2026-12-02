@@ -97,6 +97,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 
 ## Documentação Adicional
 
+- [Diretrizes Visuais e Sistema de Design (`DESIGN.md`)](./DESIGN.md)
 - [Arquitetura e Decisões Técnicas (`docs/ARQUITETURA.md`)](./docs/ARQUITETURA.md)
 - [Guia de Configuração do Supabase e Deploy (`docs/CONFIGURACAO_SUPABASE.md`)](./docs/CONFIGURACAO_SUPABASE.md)
 - [Migração SQL Inicial (`supabase/migrations/20261202_0001_schema_inicial.sql`)](./supabase/migrations/20261202_0001_schema_inicial.sql)

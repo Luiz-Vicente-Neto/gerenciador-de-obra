@@ -62,37 +62,11 @@ export function SettingsView({
   const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
 
-  // Estado do formulário de convite colaborativo
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"editor" | "viewer">("editor");
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
-
-  async function handleInviteSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (!isValidInviteEmail(inviteEmail)) {
-      setInviteError("Digite um endereço de e-mail válido.");
-      return;
-    }
-
-    setInviting(true);
-    setInviteError(null);
-    setInviteSuccess(null);
-    try {
-      await onInviteMember({ email: inviteEmail.trim(), role: inviteRole });
-      setInviteSuccess(
-        mode === "supabase"
-          ? `Convite registrado para ${inviteEmail.trim()}. Assim que a pessoa fizer login com este e-mail, a obra aparecerá automaticamente.`
-          : `Convite adicionado para ${inviteEmail.trim()} no Modo Demonstração.`
-      );
-      setInviteEmail("");
-    } catch (err) {
-      setInviteError(err instanceof Error ? err.message : "Erro ao enviar convite.");
-    } finally {
-      setInviting(false);
-    }
-  }
 
   useEffect(() => {
     setName(project.name);
@@ -124,13 +98,38 @@ export function SettingsView({
     }
   }
 
+  async function handleInviteSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!isValidInviteEmail(inviteEmail)) {
+      setInviteError("Digite um endereço de e-mail válido.");
+      return;
+    }
+
+    setInviting(true);
+    setInviteError(null);
+    setInviteSuccess(null);
+    try {
+      await onInviteMember({ email: inviteEmail.trim(), role: inviteRole });
+      setInviteSuccess(
+        mode === "supabase"
+          ? `Convite registrado para ${inviteEmail.trim()}. O acesso será liberado no login com este e-mail.`
+          : `Convite adicionado para ${inviteEmail.trim()} no Modo Demonstração.`
+      );
+      setInviteEmail("");
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : "Erro ao enviar convite.");
+    } finally {
+      setInviting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold tracking-wider text-orange-700 uppercase">
-          Preferências &amp; Obras
+      <div className="border-b border-[#E4E2DD] pb-4">
+        <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
+          Parâmetros &amp; Controle de Acesso
         </p>
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
           Configurações da Obra
         </h1>
       </div>
@@ -139,33 +138,35 @@ export function SettingsView({
         {/* Formulário da obra ativa */}
         <form
           onSubmit={handleSave}
-          className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-7"
+          className="space-y-4 rounded-lg border border-[#E4E2DD] bg-white p-5 lg:col-span-7"
         >
-          <h2 className="text-base font-semibold text-slate-900">Dados da Obra Ativa</h2>
+          <h2 className="border-b border-[#E4E2DD] pb-3 text-sm font-semibold text-[#18181B]">
+            Dados da Obra Ativa
+          </h2>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Nome da obra</label>
+            <label className="block text-xs font-medium text-[#52525B]">Identificação da obra</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Endereço</label>
+            <label className="block text-xs font-medium text-[#52525B]">Endereço / Lote</label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#52525B]">
               Orçamento total planejado (R$)
             </label>
             <input
@@ -175,60 +176,60 @@ export function SettingsView({
               required
               value={totalBudget}
               onChange={(e) => setTotalBudget(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-orange-600"
+              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Início</label>
+              <label className="block text-xs font-medium text-[#52525B]">Início</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Previsão término</label>
+              <label className="block text-xs font-medium text-[#52525B]">Entrega prevista</label>
               <input
                 type="date"
                 value={targetEndDate}
                 onChange={(e) => setTargetEndDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-3 border-t border-[#E4E2DD] pt-3">
             {savedFeedback && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                <Check className="h-4 w-4" />
-                Alterações salvas
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
+                <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                Salvo
               </span>
             )}
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
             >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               Salvar alterações
             </button>
           </div>
         </form>
 
-        {/* Troca de obra & Modo de armazenamento */}
+        {/* Obras & Armazenamento */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Minhas Obras</h2>
+          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
+            <div className="flex items-center justify-between border-b border-[#E4E2DD] pb-3">
+              <h2 className="text-sm font-semibold text-[#18181B]">Obras Cadastradas</h2>
               <button
                 type="button"
                 onClick={onOpenNewProject}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-md bg-[#18181B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#27272A]"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3 w-3" strokeWidth={1.75} />
                 Nova
               </button>
             </div>
@@ -241,14 +242,14 @@ export function SettingsView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectProject(item.id)}
-                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                    className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition ${
                       active
-                        ? "border-orange-300 bg-orange-50/70 font-semibold text-orange-950"
-                        : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                        ? "border-[#EA580C] bg-[#FFF7ED] font-semibold text-[#18181B]"
+                        : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:bg-white hover:text-[#18181B]"
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
-                      <Building2 className="h-4 w-4 shrink-0 text-orange-700" />
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" strokeWidth={1.75} />
                       <span className="truncate">{item.name}</span>
                     </span>
                     {active && <Badge variant="brand">Ativa</Badge>}
@@ -258,17 +259,17 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Armazenamento</h2>
+          <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
+            <div className="flex items-center justify-between border-b border-[#E4E2DD] pb-3">
+              <h2 className="text-sm font-semibold text-[#18181B]">Persistência de Dados</h2>
               <Badge variant={mode === "supabase" ? "success" : "warning"}>
-                {mode === "supabase" ? "Supabase Cloud" : "Modo Demonstração"}
+                {mode === "supabase" ? "Supabase Cloud" : "Modo Demo"}
               </Badge>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            <p className="mt-3 text-xs leading-relaxed text-[#52525B]">
               {mode === "supabase"
-                ? "Seus dados estão sincronizados no PostgreSQL (Supabase) com Row Level Security e backup em nuvem."
-                : "Os dados estão salvos no localStorage deste navegador para demonstração. Configure as variáveis do Supabase em .env.local para usar em produção."}
+                ? "Sincronização ativa no PostgreSQL (Supabase) com políticas RLS por obra e storage privado."
+                : "Persistência local via navegador (localStorage). Preencha .env.local para operar com Supabase em produção."}
             </p>
 
             {mode === "demo" && onResetDemo && (
@@ -277,71 +278,65 @@ export function SettingsView({
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Restaurar os dados originais de demonstração? As alterações locais atuais serão substituídas."
+                      "Restaurar os dados originais de demonstração? As alterações locais serão substituídas."
                     )
                   ) {
                     onResetDemo();
                   }
                 }}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Restaurar dados de demonstração
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Restaurar dados de exemplo
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Compartilhamento Colaborativo da Obra */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
-              <UserPlus className="h-5 w-5" />
-            </span>
+      {/* Equipe e Compartilhamento */}
+      <section className="rounded-lg border border-[#E4E2DD] bg-white p-5">
+        <div className="flex flex-col gap-2 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" strokeWidth={1.75} />
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#18181B]">
                 Equipe e Compartilhamento da Obra
               </h2>
-              <p className="text-xs text-slate-500">
-                Convide cônjuge, arquiteto ou mestre de obras definindo quem pode editar ou apenas
-                acompanhar.
+              <p className="text-xs text-[#52525B]">
+                Controle quem pode editar lançamentos ou apenas visualizar relatórios da obra.
               </p>
             </div>
           </div>
 
           <Badge variant="default">
-            <Shield className="h-3 w-3" />
-            Protegido por RLS
+            <Shield className="h-3 w-3" strokeWidth={1.75} />
+            RLS Ativo
           </Badge>
         </div>
 
-        {/* Formulário de convite */}
-        <form onSubmit={handleInviteSubmit} className="mt-5 grid gap-3 sm:grid-cols-12">
+        <form onSubmit={handleInviteSubmit} className="mt-4 grid gap-3 sm:grid-cols-12">
           <div className="sm:col-span-6">
-            <label className="block text-xs font-medium text-slate-700">
-              E-mail do convidado
-            </label>
+            <label className="block text-xs font-medium text-[#52525B]">E-mail do convidado</label>
             <input
               type="email"
               required
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="nome@exemplo.com"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div className="sm:col-span-3">
-            <label className="block text-xs font-medium text-slate-700">Permissão</label>
+            <label className="block text-xs font-medium text-[#52525B]">Permissão</label>
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as "editor" | "viewer")}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             >
-              <option value="editor">Editor (lança dados)</option>
-              <option value="viewer">Visualizador (leitura)</option>
+              <option value="editor">Editor</option>
+              <option value="viewer">Visualizador</option>
             </select>
           </div>
 
@@ -349,12 +344,12 @@ export function SettingsView({
             <button
               type="submit"
               disabled={inviting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-60"
             >
               {inviting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
               ) : (
-                <MailPlus className="h-4 w-4" />
+                <MailPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
               Convidar
             </button>
@@ -362,19 +357,18 @@ export function SettingsView({
         </form>
 
         {inviteError && (
-          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <div className="mt-3 rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
             {inviteError}
           </div>
         )}
 
         {inviteSuccess && (
-          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+          <div className="mt-3 rounded-md border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-2 text-xs text-[#15803D]">
             {inviteSuccess}
           </div>
         )}
 
-        {/* Lista de membros e convites */}
-        <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">
+        <div className="mt-4 divide-y divide-[#E4E2DD] rounded-md border border-[#E4E2DD]">
           {members.map((member) => {
             const isOwner = member.role === "owner";
             return (
@@ -384,14 +378,14 @@ export function SettingsView({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-slate-900">
+                    <p className="truncate text-xs font-semibold text-[#18181B]">
                       {member.displayName}
                     </p>
                     <Badge variant={member.status === "ativo" ? "success" : "warning"}>
-                      {member.status === "ativo" ? "Ativo" : "Convite pendente"}
+                      {member.status === "ativo" ? "Ativo" : "Pendente"}
                     </Badge>
                   </div>
-                  <p className="truncate text-xs text-slate-500">{member.email}</p>
+                  <p className="font-data truncate text-[11px] text-[#52525B]">{member.email}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -409,7 +403,7 @@ export function SettingsView({
                           )
                         }
                         aria-label={`Permissão de ${member.email}`}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-orange-600"
+                        className="rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-2.5 py-1 text-xs font-medium text-[#18181B] outline-none focus:border-[#EA580C]"
                       >
                         <option value="editor">Editor</option>
                         <option value="viewer">Visualizador</option>
@@ -418,14 +412,14 @@ export function SettingsView({
                       <button
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Remover acesso de "${member.email}" desta obra?`)) {
+                          if (window.confirm(`Remover acesso de "${member.email}"?`)) {
                             onRemoveMember(member.id, member.status);
                           }
                         }}
                         aria-label={`Remover ${member.email}`}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </button>
                     </>
                   )}

@@ -4,11 +4,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   Check,
   Copy,
-  KeyRound,
   Loader2,
   MessageCircle,
   Pencil,
-  Phone,
   Plus,
   Search,
   Trash2,
@@ -52,7 +50,6 @@ export function SuppliersView({
   const [categoryFilter, setCategoryFilter] = useState<SupplierCategory | "all">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Modal Criar / Editar
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [name, setName] = useState("");
@@ -63,7 +60,6 @@ export function SuppliersView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Total gasto por fornecedor (comparação case-insensitive com o extrato financeiro)
   const spentBySupplierName = useMemo(() => {
     const map = new Map<string, { total: number; count: number }>();
     for (const expense of expenses) {
@@ -118,7 +114,7 @@ export function SuppliersView({
       setCopiedId(supplier.id);
       setTimeout(() => setCopiedId((prev) => (prev === supplier.id ? null : prev)), 2000);
     } catch {
-      // Fallback silencioso caso o navegador restrinja clipboard fora de HTTPS
+      // Fallback silencioso
     }
   }
 
@@ -158,46 +154,49 @@ export function SuppliersView({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-orange-700 uppercase">
-            Agenda da Obra
+          <p className="font-data text-[11px] font-semibold tracking-wider text-[#EA580C] uppercase">
+            Diretório Operacional
           </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
             Fornecedores e Mão de Obra
           </h1>
-          <p className="text-sm text-slate-500">
-            Centralize telefones, WhatsApp, chaves PIX e acompanhe quanto já foi pago a cada
-            parceiro.
+          <p className="mt-0.5 text-xs text-[#52525B]">
+            <span className="font-data font-semibold text-[#18181B]">{suppliers.length}</span>{" "}
+            parceiros cadastrados com acesso rápido a WhatsApp, PIX e histórico de pagamentos.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A]"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
           Novo Contato
         </button>
       </div>
 
-      {/* Filtros e busca */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* Filtros */}
+      <div className="rounded-lg border border-[#E4E2DD] bg-white p-3.5">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#52525B]"
+              strokeWidth={1.75}
+            />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nome, telefone, chave PIX ou observação..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm outline-none focus:border-orange-600 focus:bg-white"
+              placeholder="Buscar fornecedor, telefone, chave PIX ou observação..."
+              className="w-full rounded-md border border-[#E4E2DD] bg-[#F7F6F2] py-1.5 pr-3 pl-8 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-white"
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {(
               [
                 { id: "all", label: "Todos" },
@@ -210,10 +209,10 @@ export function SuppliersView({
                 key={option.id}
                 type="button"
                 onClick={() => setCategoryFilter(option.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
                   categoryFilter === option.id
-                    ? "bg-orange-700 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    ? "border-[#EA580C] bg-[#EA580C] text-white"
+                    : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:text-[#18181B]"
                 }`}
               >
                 {option.label}
@@ -223,168 +222,170 @@ export function SuppliersView({
         </div>
       </div>
 
-      {/* Grade de fornecedores */}
+      {/* Tabela técnica com cabeçalho fixo */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <Users className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm font-medium text-slate-700">
-            Nenhum fornecedor ou profissional encontrado.
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Cadastre depósitos, pedreiros, eletricistas e arquitetos para ter WhatsApp e PIX sempre
-            à mão.
+        <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
+          <Users className="mx-auto h-6 w-6 text-[#52525B]" strokeWidth={1.75} />
+          <p className="mt-2 text-sm font-semibold text-[#18181B]">Nenhum contato encontrado.</p>
+          <p className="mt-1 text-xs text-[#52525B]">
+            Cadastre depósitos, pedreiros, eletricistas e projetistas.
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((supplier) => {
-            const stats = spentBySupplierName.get(supplier.name.trim().toLowerCase());
-            const whatsappUrl = buildWhatsAppUrl(
-              supplier.phone,
-              `Olá ${supplier.name}, tudo bem? Estou entrando em contato sobre a nossa obra.`
-            );
+        <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+          <div className="max-h-[68vh] overflow-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] text-[11px] font-semibold text-[#52525B] uppercase">
+                <tr>
+                  <th className="px-4 py-2.5">Parceiro / Tipo</th>
+                  <th className="px-4 py-2.5">Telefone / WhatsApp</th>
+                  <th className="px-4 py-2.5">Chave PIX</th>
+                  <th className="px-4 py-2.5 text-right">Total Lançado</th>
+                  <th className="px-4 py-2.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DD]">
+                {filtered.map((supplier) => {
+                  const stats = spentBySupplierName.get(supplier.name.trim().toLowerCase());
+                  const whatsappUrl = buildWhatsAppUrl(
+                    supplier.phone,
+                    `Olá ${supplier.name}, tudo bem? Entrando em contato sobre a nossa obra.`
+                  );
 
-            return (
-              <article
-                key={supplier.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-slate-300"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Badge variant={CATEGORY_BADGE_VARIANT[supplier.category]}>
-                        {SUPPLIER_CATEGORY_LABELS[supplier.category]}
-                      </Badge>
-                      <h2 className="mt-2 text-base font-semibold text-slate-900">
-                        {supplier.name}
-                      </h2>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(supplier)}
-                        aria-label={`Editar ${supplier.name}`}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm(`Remover "${supplier.name}" da agenda da obra?`)) {
-                            onDeleteSupplier(supplier.id);
-                          }
-                        }}
-                        aria-label={`Excluir ${supplier.name}`}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Telefone / WhatsApp e PIX */}
-                  <div className="mt-4 space-y-2">
-                    {supplier.phone && (
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                        <span className="flex items-center gap-2 text-slate-700">
-                          <Phone className="h-3.5 w-3.5 text-slate-400" />
-                          <span className="font-medium">{supplier.phone}</span>
-                        </span>
-                        {whatsappUrl && (
-                          <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
-                          >
-                            <MessageCircle className="h-3 w-3" />
-                            WhatsApp
-                          </a>
+                  return (
+                    <tr key={supplier.id} className="transition hover:bg-[#F7F6F2]/70">
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#18181B]">{supplier.name}</span>
+                          <Badge variant={CATEGORY_BADGE_VARIANT[supplier.category]}>
+                            {SUPPLIER_CATEGORY_LABELS[supplier.category]}
+                          </Badge>
+                        </div>
+                        {supplier.notes && (
+                          <p className="mt-1 text-[11px] text-[#52525B]">{supplier.notes}</p>
                         )}
-                      </div>
-                    )}
+                      </td>
 
-                    {supplier.pixKey && (
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-2 text-slate-700">
-                          <KeyRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span className="truncate font-mono text-[11px]">{supplier.pixKey}</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyPix(supplier)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-orange-300 hover:text-orange-800"
-                        >
-                          {copiedId === supplier.id ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-600" />
-                              Copiado
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              Copiar PIX
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {supplier.phone ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-data text-[#18181B]">{supplier.phone}</span>
+                            {whatsappUrl && (
+                              <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded border border-[#BBF7D0] bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#15803D] transition hover:bg-[#15803D] hover:text-white"
+                              >
+                                <MessageCircle className="h-3 w-3" strokeWidth={1.75} />
+                                WhatsApp
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[#A1A1AA]">—</span>
+                        )}
+                      </td>
 
-                  {supplier.notes && (
-                    <p className="mt-3 text-xs leading-relaxed text-slate-600">{supplier.notes}</p>
-                  )}
-                </div>
+                      <td className="px-4 py-3">
+                        {supplier.pixKey ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-data max-w-[180px] truncate text-[11px] text-[#18181B]">
+                              {supplier.pixKey}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyPix(supplier)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded border border-[#E4E2DD] bg-white px-2 py-0.5 text-[11px] font-medium text-[#52525B] transition hover:border-[#EA580C] hover:text-[#18181B]"
+                            >
+                              {copiedId === supplier.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#15803D]" strokeWidth={2} />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" strokeWidth={1.75} />
+                                  Copiar
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[#A1A1AA]">—</span>
+                        )}
+                      </td>
 
-                {/* Resumo financeiro com este parceiro */}
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                  <span className="text-slate-500">Total lançado no financeiro</span>
-                  {stats ? (
-                    <span className="font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(stats.total)}{" "}
-                      <span className="font-normal text-slate-400">
-                        ({stats.count} {stats.count === 1 ? "lanç." : "lançs."})
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">Nenhum gasto ainda</span>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                      <td className="font-data whitespace-nowrap px-4 py-3 text-right">
+                        {stats ? (
+                          <div>
+                            <p className="font-bold text-[#18181B]">{formatCurrency(stats.total)}</p>
+                            <p className="text-[10px] text-[#52525B]">{stats.count} lanç.</p>
+                          </div>
+                        ) : (
+                          <span className="text-[#A1A1AA]">R$ 0,00</span>
+                        )}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(supplier)}
+                            aria-label={`Editar ${supplier.name}`}
+                            className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#EFECE6] hover:text-[#18181B]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Remover "${supplier.name}" da agenda da obra?`)) {
+                                onDeleteSupplier(supplier.id);
+                              }
+                            }}
+                            aria-label={`Excluir ${supplier.name}`}
+                            className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal Criar / Editar Fornecedor */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editingSupplier ? "Editar Contato" : "Novo Fornecedor / Profissional"}
-        description="Guarde telefone, chave PIX e combinações comerciais em um só lugar."
+        description="Dados de contato, chave PIX e condições comerciais."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-12">
             <div className="sm:col-span-7">
-              <label className="block text-xs font-medium text-slate-700">Nome *</label>
+              <label className="block text-xs font-medium text-[#52525B]">Nome *</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex.: Depósito São Jorge ou João Pedreiro"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
               />
             </div>
 
             <div className="sm:col-span-5">
-              <label className="block text-xs font-medium text-slate-700">Tipo *</label>
+              <label className="block text-xs font-medium text-[#52525B]">Tipo *</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as SupplierCategory)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
               >
                 {Object.entries(SUPPLIER_CATEGORY_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -397,7 +398,7 @@ export function SuppliersView({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#52525B]">
                 Telefone / WhatsApp
               </label>
               <input
@@ -405,53 +406,53 @@ export function SuppliersView({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="(11) 99999-9999"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Chave PIX</label>
+              <label className="block text-xs font-medium text-[#52525B]">Chave PIX</label>
               <input
                 type="text"
                 value={pixKey}
                 onChange={(e) => setPixKey(e.target.value)}
                 placeholder="CPF, CNPJ, e-mail ou telefone"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+                className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Observações</label>
+            <label className="block text-xs font-medium text-[#52525B]">Observações</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Desconto à vista, nome do vendedor, valor da diária, política de frete..."
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-orange-600"
+              placeholder="Política de frete, desconto à vista, nome do vendedor..."
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            <div className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
               {error}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-[#E4E2DD] pt-3">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-md border border-[#E4E2DD] px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F7F6F2]"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
             >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               {editingSupplier ? "Salvar alterações" : "Salvar contato"}
             </button>
           </div>

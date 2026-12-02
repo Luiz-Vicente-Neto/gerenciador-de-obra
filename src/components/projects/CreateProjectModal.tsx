@@ -63,34 +63,34 @@ export function CreateProjectModal({
       open={open}
       onClose={allowDismiss ? onClose : () => {}}
       title="Cadastrar Nova Obra"
-      description="Defina o orçamento inicial e comece com o modelo padrão de fases residenciais."
+      description="Defina orçamento global, prazos e estrutura inicial de etapas."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-slate-700">Nome da obra *</label>
+          <label className="block text-xs font-medium text-[#52525B]">Identificação da obra *</label>
           <input
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ex.: Minha Casa — Lote 14"
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+            placeholder="Ex.: Casa Térrea 145 m² — Lote 14"
+            className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700">Endereço / Local</label>
+          <label className="block text-xs font-medium text-[#52525B]">Endereço / Lote</label>
           <input
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Rua, lote ou bairro"
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+            placeholder="Rua, lote ou condomínio"
+            className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700">
+          <label className="block text-xs font-medium text-[#52525B]">
             Orçamento total previsto (R$) *
           </label>
           <input
@@ -100,59 +100,58 @@ export function CreateProjectModal({
             required
             value={totalBudget}
             onChange={(e) => setTotalBudget(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+            className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Início da obra</label>
+            <label className="block text-xs font-medium text-[#52525B]">Data de início</label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Previsão de término</label>
+            <label className="block text-xs font-medium text-[#52525B]">Previsão de término</label>
             <input
               type="date"
               value={targetEndDate}
               onChange={(e) => setTargetEndDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-3">
           <input
             type="checkbox"
             checked={useDefaultPhases}
             onChange={(e) => setUseDefaultPhases(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-orange-700"
+            className="mt-0.5 h-4 w-4 rounded accent-[#EA580C]"
           />
-          <span className="text-xs leading-relaxed text-slate-700">
-            <strong className="block text-slate-900">
-              Criar automaticamente as 10 fases padrão de casa residencial
+          <span className="text-xs leading-relaxed text-[#52525B]">
+            <strong className="block text-[#18181B]">
+              Gerar estrutura padrão com 10 etapas residenciais
             </strong>
-            Divide o orçamento proporcionalmente entre Projeto, Fundação, Estrutura, Alvenaria,
-            Telhado, Instalações, Reboco, Esquadrias, Pintura e Área Externa (totalmente editável).
+            Distribui o orçamento previsto proporcionalmente do projeto aos acabamentos finais.
           </span>
         </label>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <div className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
             {error}
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 border-t border-[#E4E2DD] pt-3">
           {allowDismiss && (
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-md border border-[#E4E2DD] px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F7F6F2]"
             >
               Cancelar
             </button>
@@ -160,9 +159,9 @@ export function CreateProjectModal({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C] disabled:opacity-60"
           >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
             Criar Obra
           </button>
         </div>

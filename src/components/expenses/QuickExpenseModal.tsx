@@ -102,7 +102,7 @@ export function QuickExpenseModal({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!description.trim()) {
-      setError("Informe uma descrição para o gasto.");
+      setError("Informe uma descrição para o lançamento.");
       return;
     }
     if (Number.isNaN(numericTotal) || numericTotal <= 0) {
@@ -144,27 +144,26 @@ export function QuickExpenseModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Novo Gasto da Obra"
-      description="Registre rapidamente compras, mão de obra, parcelas e anexe a foto do comprovante."
+      title="Novo Lançamento Financeiro"
+      description="Registre material, mão de obra, parcelamento e comprovante fiscal."
       maxWidthClassName="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Linha principal: Descrição e Valor */}
         <div className="grid gap-3 sm:grid-cols-12">
           <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-slate-700">Descrição *</label>
+            <label className="block text-xs font-medium text-[#52525B]">Descrição *</label>
             <input
               type="text"
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ex.: Cimento CP-II (40 sacos) ou Diária eletricista"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+              placeholder="Ex.: Cimento CP-II (40 sacos) ou Medição pedreiro"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-slate-700">Valor total (R$) *</label>
+            <label className="block text-xs font-medium text-[#52525B]">Valor total (R$) *</label>
             <input
               type="number"
               step="0.01"
@@ -173,35 +172,34 @@ export function QuickExpenseModal({
               value={totalAmount}
               onChange={(e) => setTotalAmount(e.target.value)}
               placeholder="0,00"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tabular-nums outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm font-semibold text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
         </div>
 
-        {/* Fase e Categoria */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Fase da obra</label>
+            <label className="block text-xs font-medium text-[#52525B]">Etapa da obra</label>
             <select
               value={phaseId}
               onChange={(e) => setPhaseId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             >
-              <option value="">Geral da obra (sem fase específica)</option>
+              <option value="">Geral da obra</option>
               {phases.map((phase) => (
                 <option key={phase.id} value={phase.id}>
-                  {phase.sortOrder}. {phase.name}
+                  {String(phase.sortOrder).padStart(2, "0")}. {phase.name}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Categoria *</label>
+            <label className="block text-xs font-medium text-[#52525B]">Categoria *</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             >
               {Object.entries(EXPENSE_CATEGORY_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -212,10 +210,9 @@ export function QuickExpenseModal({
           </div>
         </div>
 
-        {/* Fornecedor, Data e Forma de Pagamento */}
         <div className="grid gap-3 sm:grid-cols-12">
           <div className="sm:col-span-5">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#52525B]">
               Fornecedor / Profissional
             </label>
             <input
@@ -223,8 +220,8 @@ export function QuickExpenseModal({
               list="obratrack-suppliers-list"
               value={supplierName}
               onChange={(e) => setSupplierName(e.target.value)}
-              placeholder="Depósito, loja ou pedreiro"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
+              placeholder="Depósito, loja ou prestador"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             />
             {suppliers.length > 0 && (
               <datalist id="obratrack-suppliers-list">
@@ -236,22 +233,22 @@ export function QuickExpenseModal({
           </div>
 
           <div className="sm:col-span-3">
-            <label className="block text-xs font-medium text-slate-700">Data *</label>
+            <label className="block text-xs font-medium text-[#52525B]">Data *</label>
             <input
               type="date"
               required
               value={expenseDate}
               onChange={(e) => setExpenseDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-2.5 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
             />
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-slate-700">Forma de pagamento</label>
+            <label className="block text-xs font-medium text-[#52525B]">Forma de pagamento</label>
             <select
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-600"
+              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
             >
               {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -262,10 +259,9 @@ export function QuickExpenseModal({
           </div>
         </div>
 
-        {/* Condição de pagamento */}
         <div>
-          <span className="block text-xs font-medium text-slate-700">Situação do pagamento</span>
-          <div className="mt-1.5 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <span className="block text-xs font-medium text-[#52525B]">Condição de pagamento</span>
+          <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-1 text-xs font-semibold">
             {(
               [
                 { id: "pago", label: "Pago à vista" },
@@ -277,10 +273,10 @@ export function QuickExpenseModal({
                 key={option.id}
                 type="button"
                 onClick={() => setPaymentMode(option.id)}
-                className={`rounded-lg py-2 transition ${
+                className={`rounded py-1.5 transition ${
                   paymentMode === option.id
-                    ? "bg-white text-orange-700 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
+                    : "text-[#52525B] hover:text-[#18181B]"
                 }`}
               >
                 {option.label}
@@ -289,8 +285,8 @@ export function QuickExpenseModal({
           </div>
 
           {paymentMode === "pendente" && (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-              <label className="block text-xs font-medium text-amber-900">
+            <div className="mt-2.5 rounded-md border border-[#FDE68A] bg-[#FEF3C7] p-3">
+              <label className="block text-xs font-medium text-[#B45309]">
                 Data de vencimento *
               </label>
               <input
@@ -298,16 +294,16 @@ export function QuickExpenseModal({
                 required
                 value={firstDueDate}
                 onChange={(e) => setFirstDueDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-600 sm:max-w-xs"
+                className="font-data mt-1 w-full rounded-md border border-[#FDE68A] bg-white px-3 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] sm:max-w-xs"
               />
             </div>
           )}
 
           {paymentMode === "parcelado" && (
-            <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="mt-2.5 space-y-3 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-3.5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#52525B]">
                     Número de parcelas
                   </label>
                   <input
@@ -316,11 +312,11 @@ export function QuickExpenseModal({
                     max="60"
                     value={installmentsCount}
                     onChange={(e) => setInstallmentsCount(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums outline-none focus:border-orange-600"
+                    className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-1.5 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#52525B]">
                     Vencimento da 1ª parcela
                   </label>
                   <input
@@ -328,24 +324,24 @@ export function QuickExpenseModal({
                     required
                     value={firstDueDate}
                     onChange={(e) => setFirstDueDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-600"
+                    className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
                   />
                 </div>
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#18181B]">
                   <input
                     type="checkbox"
                     checked={firstInstallmentPaid}
                     onChange={(e) => setFirstInstallmentPaid(e.target.checked)}
-                    className="h-4 w-4 rounded accent-orange-700"
+                    className="h-4 w-4 rounded accent-[#EA580C]"
                   />
-                  1ª parcela já foi paga
+                  1ª parcela já quitada
                 </label>
 
                 {installmentPreview > 0 && (
-                  <p className="text-xs font-semibold text-orange-800 tabular-nums">
+                  <p className="font-data text-xs font-semibold text-[#EA580C]">
                     {numericInstallments}x de ~{formatCurrency(installmentPreview)}
                   </p>
                 )}
@@ -354,76 +350,71 @@ export function QuickExpenseModal({
           )}
         </div>
 
-        {/* Anexo de Comprovante / Nota Fiscal */}
         <div>
-          <label className="block text-xs font-medium text-slate-700">
-            Nota fiscal ou recibo (opcional)
+          <label className="block text-xs font-medium text-[#52525B]">
+            Comprovante / Nota fiscal (opcional)
           </label>
           {receiptFile ? (
-            <div className="mt-1.5 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+            <div className="mt-1.5 flex items-center justify-between rounded-md border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-2 text-xs text-[#15803D]">
               <span className="flex items-center gap-2 truncate">
-                <FileText className="h-4 w-4 shrink-0 text-emerald-700" />
-                <span className="truncate font-medium">{receiptFile.name}</span>
+                <FileText className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span className="font-data truncate font-medium">{receiptFile.name}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setReceiptFile(null)}
-                className="ml-2 rounded-lg p-1 text-emerald-800 hover:bg-emerald-100"
+                className="ml-2 rounded p-1 hover:bg-white/60"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             </div>
           ) : (
-            <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-600 transition hover:border-orange-500 hover:bg-orange-50/40 hover:text-orange-800">
-              <Camera className="h-4 w-4" />
-              Tirar foto da nota ou anexar imagem/PDF
+            <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-[#D6D3CD] bg-[#F7F6F2] px-4 py-2.5 text-xs font-medium text-[#52525B] transition hover:border-[#EA580C] hover:text-[#18181B]">
+              <Camera className="h-4 w-4" strokeWidth={1.75} />
+              Fotografar nota ou anexar imagem/PDF
               <input
                 type="file"
                 accept="image/*,application/pdf"
                 capture="environment"
                 className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setReceiptFile(file);
-                }}
+                onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
               />
             </label>
           )}
         </div>
 
-        {/* Observações */}
         <div>
-          <label className="block text-xs font-medium text-slate-700">Observações</label>
+          <label className="block text-xs font-medium text-[#52525B]">Observações</label>
           <textarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Nº da nota, prazo de entrega, observação da medição..."
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-orange-600"
+            placeholder="Nº da NF, previsão de entrega ou referência da medição..."
+            className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
           />
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <div className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
             {error}
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 border-t border-[#E4E2DD] pt-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-[#E4E2DD] px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F7F6F2]"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C] disabled:opacity-60"
           >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            Salvar Gasto
+            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
+            Salvar Lançamento
           </button>
         </div>
       </form>
