@@ -15,15 +15,14 @@ Este guia mostra como conectar o **ObraTrack** ao seu próprio projeto gratuito 
 
 ---
 
-## Passo 2 — Executar a migração SQL inicial
+## Passo 2 — Executar as migrações SQL
 
 1. No painel do Supabase, abra o menu **SQL Editor**.
-2. Clique em **New query**.
-3. Copie todo o conteúdo do arquivo [`supabase/migrations/20261202_0001_schema_inicial.sql`](../supabase/migrations/20261202_0001_schema_inicial.sql) e cole no editor.
-4. Clique em **Run**.
+2. Clique em **New query**, cole o conteúdo de [`supabase/migrations/20261202_0001_schema_inicial.sql`](../supabase/migrations/20261202_0001_schema_inicial.sql) e clique em **Run**.
+3. Em seguida, clique em **New query**, cole o conteúdo de [`supabase/migrations/20261202_0002_materiais_cotacoes.sql`](../supabase/migrations/20261202_0002_materiais_cotacoes.sql) e clique em **Run**.
 
-O script criará automaticamente:
-- Todas as tabelas do banco (`projects`, `project_members`, `phases`, `suppliers`, `expenses`, `expense_installments`, `materials`, `daily_logs`);
+Os scripts criarão automaticamente:
+- Todas as tabelas do banco (`projects`, `project_members`, `phases`, `suppliers`, `expenses`, `expense_installments`, `materials`, `material_quotes`, `daily_logs`);
 - Triggers de `updated_at` e vínculo automático do proprietário na criação da obra;
 - Políticas de **Row Level Security (RLS)** para proteção dos dados;
 - O bucket privado **`receipts`** no Storage para upload de fotos de notas fiscais e recibos (até 10 MB por arquivo).

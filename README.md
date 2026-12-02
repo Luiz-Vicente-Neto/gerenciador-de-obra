@@ -30,6 +30,12 @@ Aplicativo **PWA (Progressive Web App)** desenvolvido para gerenciar construçõ
 - **Gestão de Fases da Obra**
   - Criação automática com **template residencial de 10 etapas** (do projeto ao acabamento), totalmente editável.
   - Controle de orçamento previsto por etapa, cálculo automático do valor realizado, alerta de estouro de orçamento e ajuste rápido de progresso (`0%` a `100%`).
+- **Materiais e Comparativo de Cotações**
+  - Lista de compras organizada por fase e status (*A comprar*, *Cotado*, *Comprado* e *Entregue*).
+  - Comparativo de propostas de fornecedores considerando preço unitário + frete, destacando o **menor preço** e calculando a **economia acumulada**.
+  - Botão **Lançar gasto** que converte a compra direto em lançamento financeiro pré-preenchido e vincula ao material.
+- **Fornecedores e Mão de Obra**
+  - Agenda de depósitos, pedreiros, eletricistas e prestadores com atalho direto para **WhatsApp**, cópia em 1 clique da **chave PIX** e total gasto consolidado por parceiro.
 - **Segurança & Multiusuário**
   - Integração pronta com **Supabase Auth**, **PostgreSQL com Row Level Security (RLS)** e **Storage privado** para comprovantes.
 
@@ -91,6 +97,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 - [Arquitetura e Decisões Técnicas (`docs/ARQUITETURA.md`)](./docs/ARQUITETURA.md)
 - [Guia de Configuração do Supabase e Deploy (`docs/CONFIGURACAO_SUPABASE.md`)](./docs/CONFIGURACAO_SUPABASE.md)
 - [Migração SQL Inicial (`supabase/migrations/20261202_0001_schema_inicial.sql`)](./supabase/migrations/20261202_0001_schema_inicial.sql)
+- [Migração SQL 0002 — Cotações de Materiais (`supabase/migrations/20261202_0002_materiais_cotacoes.sql`)](./supabase/migrations/20261202_0002_materiais_cotacoes.sql)
 
 ---
 
@@ -98,7 +105,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 
 - [x] **Etapa 1:** Setup Next.js + TypeScript + Tailwind + PWA + Migração SQL com RLS
 - [x] **Etapa 2 (MVP):** Dashboard Financeiro, Fases da Obra, Lançamento Rápido, Parcelamento, Comprovantes, Filtros e Exportação CSV
-- [ ] **Etapa 3:** Cadastro de Fornecedores/Profissionais (WhatsApp e chave PIX) e Lista de Materiais com cotações
+- [x] **Etapa 3:** Cadastro de Fornecedores/Profissionais (WhatsApp e chave PIX) e Lista de Materiais com cotações e conversão automática em gasto
 - [ ] **Etapa 4:** Diário de Obra com galeria fotográfica por fase e convite colaborativo de membros
 
 ---

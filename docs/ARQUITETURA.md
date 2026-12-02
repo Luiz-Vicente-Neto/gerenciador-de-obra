@@ -74,6 +74,8 @@ erDiagram
     PHASES ||--o{ EXPENSES : "categoriza"
     SUPPLIERS ||--o{ EXPENSES : "fornece"
     EXPENSES ||--o{ EXPENSE_INSTALLMENTS : "parcela"
+    MATERIALS ||--o{ MATERIAL_QUOTES : "compara"
+    SUPPLIERS ||--o{ MATERIAL_QUOTES : "cotado_em"
 ```
 
 ---
@@ -91,8 +93,11 @@ erDiagram
     │   ├── auth/                   # Tela de login, cadastro e acesso ao modo demo
     │   ├── dashboard/              # Cards KPI, gráficos Recharts e alertas de vencimento
     │   ├── expenses/               # Extrato, filtros, modal de lançamento rápido e recibo
-    │   ├── layout/                 # Navegação responsiva (sidebar desktop + bottom bar mobile)
+    │   ├── materials/              # Lista de materiais, comparativo de cotações e conversão em gasto
     │   ├── phases/                 # Gestão de etapas da obra, orçamento e progresso
+    │   ├── projects/               # Cadastro e seleção de obras
+    │   ├── settings/               # Configurações da obra e modo de armazenamento
+    │   ├── suppliers/              # Agenda de fornecedores/mão de obra (WhatsApp e PIX)
     │   └── ui/                     # Componentes reutilizáveis (botões, cards, badges, modais)
     ├── lib/
     │   ├── domain/                 # Regras puras (cálculos financeiros, parcelas, CSV, templates)
