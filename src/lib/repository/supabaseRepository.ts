@@ -4,23 +4,31 @@ import { DEFAULT_RESIDENTIAL_PHASES } from "@/lib/domain/templates";
 import { deriveExpenseStatus, generateInstallments, roundMoney } from "@/lib/domain/finance";
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
+  CreateDailyLogInput,
   CreateExpenseInput,
   CreateMaterialInput,
   CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
   CreateSupplierInput,
+  DailyLog,
+  DiaryChecklistItem,
+  DiaryPhoto,
   Expense,
   ExpenseInstallment,
+  InviteMemberInput,
   MaterialItem,
   MaterialQuote,
+  MemberRole,
   Phase,
   Project,
+  ProjectMember,
   Supplier,
   UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
   UpdateSupplierInput,
+  WeatherCondition,
 } from "@/types/obra";
 
 interface DbProject {
@@ -177,6 +185,72 @@ function mapMaterialQuote(row: DbMaterialQuote): MaterialQuote {
   };
 }
 
+interface DbDailyLog {
+  id: string;
+  project_id: string;
+  phase_id: string | null;
+  log_date: string;
+  weather: string | null;
+  workers_count: number | null;
+  title: string | null;
+  summary: string;
+  pending_issues: DiaryChecklistItem[] | null;
+  photo_urls: Array<string | DiaryPhoto> | null;
+  created_at: string;
+}
+
+interface DbProjectMember {
+  id: string;
+  project_id: string;
+  user_id: string;
+  role: MemberRole;
+  created_at: string;
+}
+
+interface DbProjectInvite {
+  id: string;
+  project_id: string;
+  email: string;
+  role: Exclude<MemberRole, "owner">;
+  status: "pendente" | "aceito";
+  created_at: string;
+}
+
+function mapDailyLog(row: DbDailyLog): DailyLog {
+  const weatherCandidates: WeatherCondition[] = ["sol", "parcial", "nublado", "chuva"];
+  const weather = weatherCandidates.includes(row.weather as WeatherCondition)
+    ? (row.weather as WeatherCondition)
+    : "sol";
+
+  const rawPhotos = Array.isArray(row.photo_urls) ? row.photo_urls : [];
+  const photos: DiaryPhoto[] = rawPhotos.map((entry, idx) => {
+    if (typeof entry === "string") {
+      return { id: `${row.id}-photo-${idx}`, url: entry, caption: `Foto ${idx + 1}` };
+    }
+    return {
+      id: entry.id || `${row.id}-photo-${idx}`,
+      url: entry.url,
+      caption: entry.caption || `Foto ${idx + 1}`,
+    };
+  });
+
+  const pendingIssues = Array.isArray(row.pending_issues) ? row.pending_issues : [];
+
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    phaseId: row.phase_id,
+    logDate: row.log_date,
+    weather,
+    workersCount: Number(row.workers_count ?? 0),
+    title: row.title || "Registro do dia",
+    summary: row.summary,
+    pendingIssues,
+    photos,
+    createdAt: row.created_at,
+  };
+}
+
 function mapMaterial(row: DbMaterial): MaterialItem {
   return {
     id: row.id,
@@ -228,6 +302,12 @@ export class SupabaseObraRepository implements ObraRepository {
 
   async listProjects(): Promise<Project[]> {
     const supabase = getSupabaseBrowserClient();
+    // Aceita automaticamente convites pendentes destinados ao e-mail autenticado (se a migração 0003 estiver aplicada)
+    await supabase.rpc("accept_my_project_invites").then(
+      () => {},
+      () => {}
+    );
+
     const { data, error } = await supabase
       .from("projects")
       .select("*")
@@ -754,5 +834,237 @@ export class SupabaseObraRepository implements ObraRepository {
     const { error } = await supabase.from("material_quotes").delete().eq("id", quoteId);
     if (error) throw new Error(`Erro ao excluir cotação: ${error.message}`);
     return this.fetchMaterialById(materialId);
+  }
+
+  // --------------------------------------------------------------------------
+  // Diário de Obra e Fotos
+  // --------------------------------------------------------------------------
+
+  async listDailyLogs(projectId: string): Promise<DailyLog[]> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("daily_logs")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("log_date", { ascending: false });
+
+    if (error) throw new Error(`Erro ao carregar diário de obra: ${error.message}`);
+    return (data as DbDailyLog[]).map(mapDailyLog);
+  }
+
+  async createDailyLog(projectId: string, input: CreateDailyLogInput): Promise<DailyLog> {
+    const supabase = getSupabaseBrowserClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const uploadedPhotos: DiaryPhoto[] = [];
+    if (input.photoFiles && input.photoFiles.length > 0) {
+      for (const file of input.photoFiles) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${projectId}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${safeName}`;
+        const { error: uploadError } = await supabase.storage
+          .from("obra-photos")
+          .upload(path, file, { upsert: false });
+
+        if (uploadError) {
+          throw new Error(`Erro ao enviar foto da obra: ${uploadError.message}`);
+        }
+        uploadedPhotos.push({
+          id: path,
+          url: path,
+          caption: file.name.replace(/\.[^.]+$/, ""),
+        });
+      }
+    }
+
+    const pendingIssues: DiaryChecklistItem[] = input.pendingIssues
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .map((text, index) => ({
+        id: `iss-${Date.now()}-${index}`,
+        text,
+        resolved: false,
+      }));
+
+    const { data, error } = await supabase
+      .from("daily_logs")
+      .insert({
+        project_id: projectId,
+        phase_id: input.phaseId || null,
+        log_date: input.logDate,
+        weather: input.weather,
+        workers_count: Math.max(0, Math.floor(input.workersCount || 0)),
+        title: input.title.trim(),
+        summary: input.summary.trim(),
+        pending_issues: pendingIssues,
+        photo_urls: uploadedPhotos,
+        created_by: user?.id ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(`Erro ao salvar registro do diário: ${error.message}`);
+    return mapDailyLog(data as DbDailyLog);
+  }
+
+  async toggleDailyLogIssue(
+    logId: string,
+    issueId: string,
+    resolved: boolean
+  ): Promise<DailyLog> {
+    const supabase = getSupabaseBrowserClient();
+    const { data: current, error: fetchError } = await supabase
+      .from("daily_logs")
+      .select("*")
+      .eq("id", logId)
+      .single();
+
+    if (fetchError) throw new Error(`Registro não encontrado: ${fetchError.message}`);
+    const mapped = mapDailyLog(current as DbDailyLog);
+
+    const nextIssues = mapped.pendingIssues.map((iss) =>
+      iss.id === issueId ? { ...iss, resolved } : iss
+    );
+
+    const { data, error } = await supabase
+      .from("daily_logs")
+      .update({ pending_issues: nextIssues })
+      .eq("id", logId)
+      .select()
+      .single();
+
+    if (error) throw new Error(`Erro ao atualizar pendência: ${error.message}`);
+    return mapDailyLog(data as DbDailyLog);
+  }
+
+  async deleteDailyLog(logId: string): Promise<void> {
+    const supabase = getSupabaseBrowserClient();
+    const { error } = await supabase.from("daily_logs").delete().eq("id", logId);
+    if (error) throw new Error(`Erro ao excluir registro do diário: ${error.message}`);
+  }
+
+  async getPhotoUrl(urlOrPath: string): Promise<string | null> {
+    if (!urlOrPath) return null;
+    if (urlOrPath.startsWith("http") || urlOrPath.startsWith("data:")) {
+      return urlOrPath;
+    }
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase.storage
+      .from("obra-photos")
+      .createSignedUrl(urlOrPath, 3600);
+
+    if (error) return null;
+    return data.signedUrl;
+  }
+
+  // --------------------------------------------------------------------------
+  // Compartilhamento e Membros
+  // --------------------------------------------------------------------------
+
+  async listProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    const supabase = getSupabaseBrowserClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const [{ data: activeRows }, { data: inviteRows }] = await Promise.all([
+      supabase
+        .from("project_members")
+        .select("*")
+        .eq("project_id", projectId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("project_invites")
+        .select("*")
+        .eq("project_id", projectId)
+        .eq("status", "pendente")
+        .order("created_at", { ascending: true }),
+    ]);
+
+    const activeMembers: ProjectMember[] = ((activeRows as DbProjectMember[] | null) ?? []).map(
+      (row) => {
+        const isCurrentUser = user?.id === row.user_id;
+        return {
+          id: row.id,
+          projectId: row.project_id,
+          email: isCurrentUser ? (user?.email ?? "Você") : `Membro #${row.user_id.slice(0, 6)}`,
+          displayName: isCurrentUser ? "Você" : `Colaborador (${row.user_id.slice(0, 6)})`,
+          role: row.role,
+          status: "ativo",
+          createdAt: row.created_at,
+        };
+      }
+    );
+
+    const pendingInvites: ProjectMember[] = ((inviteRows as DbProjectInvite[] | null) ?? []).map(
+      (row) => ({
+        id: row.id,
+        projectId: row.project_id,
+        email: row.email,
+        displayName: row.email.split("@")[0] ?? row.email,
+        role: row.role,
+        status: "pendente",
+        createdAt: row.created_at,
+      })
+    );
+
+    return [...activeMembers, ...pendingInvites];
+  }
+
+  async inviteProjectMember(
+    projectId: string,
+    input: InviteMemberInput
+  ): Promise<ProjectMember> {
+    const supabase = getSupabaseBrowserClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const email = input.email.trim().toLowerCase();
+    const { data, error } = await supabase
+      .from("project_invites")
+      .insert({
+        project_id: projectId,
+        email,
+        role: input.role,
+        status: "pendente",
+        invited_by: user?.id ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(`Erro ao enviar convite: ${error.message}`);
+    const row = data as DbProjectInvite;
+    return {
+      id: row.id,
+      projectId: row.project_id,
+      email: row.email,
+      displayName: row.email.split("@")[0] ?? row.email,
+      role: row.role,
+      status: "pendente",
+      createdAt: row.created_at,
+    };
+  }
+
+  async updateProjectMemberRole(
+    memberId: string,
+    role: Exclude<MemberRole, "owner">,
+    status: "ativo" | "pendente"
+  ): Promise<void> {
+    const supabase = getSupabaseBrowserClient();
+    const table = status === "pendente" ? "project_invites" : "project_members";
+    const { error } = await supabase.from(table).update({ role }).eq("id", memberId);
+    if (error) throw new Error(`Erro ao alterar permissão: ${error.message}`);
+  }
+
+  async removeProjectMember(
+    memberId: string,
+    status: "ativo" | "pendente"
+  ): Promise<void> {
+    const supabase = getSupabaseBrowserClient();
+    const table = status === "pendente" ? "project_invites" : "project_members";
+    const { error } = await supabase.from(table).delete().eq("id", memberId);
+    if (error) throw new Error(`Erro ao remover acesso: ${error.message}`);
   }
 }

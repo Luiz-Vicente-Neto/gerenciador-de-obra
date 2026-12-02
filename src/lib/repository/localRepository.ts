@@ -4,17 +4,23 @@ import { deriveExpenseStatus, generateInstallments, roundMoney } from "@/lib/dom
 import { createDemoSeedState, type DemoStoreState } from "@/lib/repository/demoSeed";
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
+  CreateDailyLogInput,
   CreateExpenseInput,
   CreateMaterialInput,
   CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
   CreateSupplierInput,
+  DailyLog,
+  DiaryPhoto,
   Expense,
+  InviteMemberInput,
   MaterialItem,
   MaterialQuote,
+  MemberRole,
   Phase,
   Project,
+  ProjectMember,
   Supplier,
   UpdateMaterialInput,
   UpdatePhaseInput,
@@ -59,8 +65,10 @@ function readState(): DemoStoreState {
       expenses: parsed.expenses ?? seeded.expenses,
       suppliers: parsed.suppliers ?? seeded.suppliers,
       materials: parsed.materials ?? seeded.materials,
+      dailyLogs: parsed.dailyLogs ?? seeded.dailyLogs,
+      members: parsed.members ?? seeded.members,
     };
-    if (!parsed.suppliers || !parsed.materials) {
+    if (!parsed.suppliers || !parsed.materials || !parsed.dailyLogs || !parsed.members) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated));
     }
     return hydrated;
@@ -488,5 +496,150 @@ export class LocalObraRepository implements ObraRepository {
     state.materials[index] = updated;
     writeState(state);
     return updated;
+  }
+
+  // --------------------------------------------------------------------------
+  // Diário de Obra e Fotos
+  // --------------------------------------------------------------------------
+
+  async listDailyLogs(projectId: string): Promise<DailyLog[]> {
+    return readState()
+      .dailyLogs.filter((l) => l.projectId === projectId)
+      .sort((a, b) => b.logDate.localeCompare(a.logDate));
+  }
+
+  async createDailyLog(projectId: string, input: CreateDailyLogInput): Promise<DailyLog> {
+    const state = readState();
+    const photos: DiaryPhoto[] = [];
+
+    if (input.photoFiles && input.photoFiles.length > 0) {
+      for (const file of input.photoFiles) {
+        const dataUrl = await fileToDataUrl(file);
+        photos.push({
+          id: createId("photo"),
+          url: dataUrl,
+          caption: file.name.replace(/\.[^.]+$/, ""),
+        });
+      }
+    }
+
+    const log: DailyLog = {
+      id: createId("log"),
+      projectId,
+      phaseId: input.phaseId || null,
+      logDate: input.logDate,
+      weather: input.weather,
+      workersCount: Math.max(0, Math.floor(input.workersCount || 0)),
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      pendingIssues: input.pendingIssues
+        .map((text) => text.trim())
+        .filter(Boolean)
+        .map((text) => ({ id: createId("iss"), text, resolved: false })),
+      photos,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.dailyLogs.unshift(log);
+    writeState(state);
+    return log;
+  }
+
+  async toggleDailyLogIssue(
+    logId: string,
+    issueId: string,
+    resolved: boolean
+  ): Promise<DailyLog> {
+    const state = readState();
+    const index = state.dailyLogs.findIndex((l) => l.id === logId);
+    if (index === -1) throw new Error("Registro do diário não encontrado.");
+
+    const current = state.dailyLogs[index];
+    const updated: DailyLog = {
+      ...current,
+      pendingIssues: current.pendingIssues.map((iss) =>
+        iss.id === issueId ? { ...iss, resolved } : iss
+      ),
+    };
+
+    state.dailyLogs[index] = updated;
+    writeState(state);
+    return updated;
+  }
+
+  async deleteDailyLog(logId: string): Promise<void> {
+    const state = readState();
+    state.dailyLogs = state.dailyLogs.filter((l) => l.id !== logId);
+    writeState(state);
+  }
+
+  async getPhotoUrl(urlOrPath: string): Promise<string | null> {
+    return urlOrPath || null;
+  }
+
+  // --------------------------------------------------------------------------
+  // Compartilhamento e Membros
+  // --------------------------------------------------------------------------
+
+  async listProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    const state = readState();
+    const members = state.members.filter((m) => m.projectId === projectId);
+    if (members.length === 0) {
+      return [
+        {
+          id: createId("mem"),
+          projectId,
+          email: "visitante@demo.obratrack",
+          displayName: "Você (Proprietário)",
+          role: "owner",
+          status: "ativo",
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    }
+    return members;
+  }
+
+  async inviteProjectMember(
+    projectId: string,
+    input: InviteMemberInput
+  ): Promise<ProjectMember> {
+    const state = readState();
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const alreadyExists = state.members.some(
+      (m) => m.projectId === projectId && m.email.toLowerCase() === normalizedEmail
+    );
+    if (alreadyExists) {
+      throw new Error("Este e-mail já foi adicionado ou convidado para esta obra.");
+    }
+
+    const member: ProjectMember = {
+      id: createId("mem"),
+      projectId,
+      email: normalizedEmail,
+      displayName: normalizedEmail.split("@")[0] ?? normalizedEmail,
+      role: input.role,
+      status: "pendente",
+      createdAt: new Date().toISOString(),
+    };
+
+    state.members.push(member);
+    writeState(state);
+    return member;
+  }
+
+  async updateProjectMemberRole(
+    memberId: string,
+    role: Exclude<MemberRole, "owner">
+  ): Promise<void> {
+    const state = readState();
+    state.members = state.members.map((m) => (m.id === memberId ? { ...m, role } : m));
+    writeState(state);
+  }
+
+  async removeProjectMember(memberId: string): Promise<void> {
+    const state = readState();
+    state.members = state.members.filter((m) => m.id !== memberId || m.role === "owner");
+    writeState(state);
   }
 }

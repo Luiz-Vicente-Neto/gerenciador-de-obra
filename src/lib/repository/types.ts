@@ -1,14 +1,19 @@
 import type {
+  CreateDailyLogInput,
   CreateExpenseInput,
   CreateMaterialInput,
   CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
   CreateSupplierInput,
+  DailyLog,
   Expense,
+  InviteMemberInput,
   MaterialItem,
+  MemberRole,
   Phase,
   Project,
+  ProjectMember,
   Supplier,
   UpdateMaterialInput,
   UpdatePhaseInput,
@@ -45,4 +50,21 @@ export interface ObraRepository {
   addMaterialQuote(materialId: string, input: CreateMaterialQuoteInput): Promise<MaterialItem>;
   selectMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem>;
   deleteMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem>;
+
+  // Diário de Obra e Fotos
+  listDailyLogs(projectId: string): Promise<DailyLog[]>;
+  createDailyLog(projectId: string, input: CreateDailyLogInput): Promise<DailyLog>;
+  toggleDailyLogIssue(logId: string, issueId: string, resolved: boolean): Promise<DailyLog>;
+  deleteDailyLog(logId: string): Promise<void>;
+  getPhotoUrl(urlOrPath: string): Promise<string | null>;
+
+  // Compartilhamento e Membros
+  listProjectMembers(projectId: string): Promise<ProjectMember[]>;
+  inviteProjectMember(projectId: string, input: InviteMemberInput): Promise<ProjectMember>;
+  updateProjectMemberRole(
+    memberId: string,
+    role: Exclude<MemberRole, "owner">,
+    status: "ativo" | "pendente"
+  ): Promise<void>;
+  removeProjectMember(memberId: string, status: "ativo" | "pendente"): Promise<void>;
 }
