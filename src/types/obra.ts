@@ -15,6 +15,103 @@ export type PaymentMethod =
 export type ExpenseStatus = "pago" | "pendente" | "parcial";
 export type InstallmentStatus = "pago" | "pendente";
 export type PhaseStatus = "nao_iniciada" | "em_andamento" | "concluida";
+export type SupplierCategory = "material" | "mao_de_obra" | "servico";
+export type MaterialStatus = "a_comprar" | "cotado" | "comprado" | "entregue";
+
+export interface Supplier {
+  id: string;
+  projectId: string;
+  name: string;
+  category: SupplierCategory;
+  phone: string;
+  pixKey: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface CreateSupplierInput {
+  name: string;
+  category: SupplierCategory;
+  phone?: string;
+  pixKey?: string;
+  notes?: string;
+}
+
+export interface UpdateSupplierInput {
+  name?: string;
+  category?: SupplierCategory;
+  phone?: string;
+  pixKey?: string;
+  notes?: string;
+}
+
+export interface MaterialQuote {
+  id: string;
+  materialId: string;
+  supplierId: string | null;
+  supplierName: string;
+  unitPrice: number;
+  deliveryFee: number;
+  notes: string;
+  isSelected: boolean;
+  createdAt: string;
+}
+
+export interface MaterialItem {
+  id: string;
+  projectId: string;
+  phaseId: string | null;
+  name: string;
+  quantity: number;
+  unit: string;
+  estimatedUnitPrice: number;
+  status: MaterialStatus;
+  notes: string;
+  linkedExpenseId: string | null;
+  quotes: MaterialQuote[];
+  createdAt: string;
+}
+
+export interface CreateMaterialInput {
+  phaseId: string | null;
+  name: string;
+  quantity: number;
+  unit: string;
+  estimatedUnitPrice: number;
+  status?: MaterialStatus;
+  notes?: string;
+}
+
+export interface UpdateMaterialInput {
+  phaseId?: string | null;
+  name?: string;
+  quantity?: number;
+  unit?: string;
+  estimatedUnitPrice?: number;
+  status?: MaterialStatus;
+  notes?: string;
+  linkedExpenseId?: string | null;
+}
+
+export interface CreateMaterialQuoteInput {
+  supplierId?: string | null;
+  supplierName: string;
+  unitPrice: number;
+  deliveryFee?: number;
+  notes?: string;
+  isSelected?: boolean;
+}
+
+export interface MaterialsSummary {
+  totalItems: number;
+  toBuyCount: number;
+  quotedCount: number;
+  purchasedCount: number;
+  deliveredCount: number;
+  totalEstimatedOrQuoted: number;
+  pendingPurchaseTotal: number;
+  totalSavingsFromQuotes: number;
+}
 
 export interface Project {
   id: string;

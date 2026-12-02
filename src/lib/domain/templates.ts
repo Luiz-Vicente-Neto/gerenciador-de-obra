@@ -1,4 +1,38 @@
-import type { ExpenseCategory, PaymentMethod, PhaseStatus } from "@/types/obra";
+import type {
+  ExpenseCategory,
+  MaterialStatus,
+  PaymentMethod,
+  PhaseStatus,
+  SupplierCategory,
+} from "@/types/obra";
+
+export const SUPPLIER_CATEGORY_LABELS: Record<SupplierCategory, string> = {
+  material: "Depósito / Materiais",
+  mao_de_obra: "Mão de Obra",
+  servico: "Serviços / Projetos",
+};
+
+export const MATERIAL_STATUS_LABELS: Record<MaterialStatus, string> = {
+  a_comprar: "A comprar",
+  cotado: "Cotado",
+  comprado: "Comprado",
+  entregue: "Entregue",
+};
+
+export const COMMON_MATERIAL_UNITS = [
+  "un",
+  "m²",
+  "m³",
+  "m",
+  "saco",
+  "kg",
+  "cx",
+  "lata",
+  "rolo",
+  "barra",
+  "milheiro",
+  "kit",
+] as const;
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   material: "Material",
