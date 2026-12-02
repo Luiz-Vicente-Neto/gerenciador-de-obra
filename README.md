@@ -100,3 +100,10 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 - [x] **Etapa 2 (MVP):** Dashboard Financeiro, Fases da Obra, Lançamento Rápido, Parcelamento, Comprovantes, Filtros e Exportação CSV
 - [ ] **Etapa 3:** Cadastro de Fornecedores/Profissionais (WhatsApp e chave PIX) e Lista de Materiais com cotações
 - [ ] **Etapa 4:** Diário de Obra com galeria fotográfica por fase e convite colaborativo de membros
+
+---
+
+## Qualidade, CI e Licença
+
+- **Integração Contínua:** workflow configurado em [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) executando `typecheck`, `lint`, `test` e `build` automaticamente a cada `push` ou `pull_request`.
+- **Licença:** distribuído sob a licença [MIT](./LICENSE).
