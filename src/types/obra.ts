@@ -1,0 +1,164 @@
+export type ExpenseCategory =
+  | "material"
+  | "mao_de_obra"
+  | "taxas_projeto"
+  | "equipamento"
+  | "outros";
+
+export type PaymentMethod =
+  | "pix"
+  | "cartao"
+  | "boleto"
+  | "dinheiro"
+  | "transferencia";
+
+export type ExpenseStatus = "pago" | "pendente" | "parcial";
+export type InstallmentStatus = "pago" | "pendente";
+export type PhaseStatus = "nao_iniciada" | "em_andamento" | "concluida";
+
+export interface Project {
+  id: string;
+  ownerId: string;
+  name: string;
+  address: string;
+  totalBudget: number;
+  startDate: string;
+  targetEndDate: string;
+  createdAt: string;
+}
+
+export interface Phase {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+  plannedBudget: number;
+  progressPct: number;
+  status: PhaseStatus;
+}
+
+export interface ExpenseInstallment {
+  id: string;
+  expenseId: string;
+  installmentNumber: number;
+  totalInstallments: number;
+  amount: number;
+  dueDate: string;
+  paidAt: string | null;
+  status: InstallmentStatus;
+}
+
+export interface Expense {
+  id: string;
+  projectId: string;
+  phaseId: string | null;
+  supplierName: string;
+  description: string;
+  category: ExpenseCategory;
+  totalAmount: number;
+  expenseDate: string;
+  paymentMethod: PaymentMethod;
+  status: ExpenseStatus;
+  receiptUrl: string | null;
+  receiptName: string | null;
+  notes: string;
+  installments: ExpenseInstallment[];
+  createdAt: string;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  address: string;
+  totalBudget: number;
+  startDate: string;
+  targetEndDate: string;
+  useDefaultPhases: boolean;
+}
+
+export interface UpdateProjectInput {
+  name?: string;
+  address?: string;
+  totalBudget?: number;
+  startDate?: string;
+  targetEndDate?: string;
+}
+
+export interface CreatePhaseInput {
+  name: string;
+  description?: string;
+  plannedBudget: number;
+  progressPct?: number;
+  status?: PhaseStatus;
+}
+
+export interface UpdatePhaseInput {
+  name?: string;
+  description?: string;
+  plannedBudget?: number;
+  progressPct?: number;
+  status?: PhaseStatus;
+  sortOrder?: number;
+}
+
+export interface CreateExpenseInput {
+  phaseId: string | null;
+  supplierName: string;
+  description: string;
+  category: ExpenseCategory;
+  totalAmount: number;
+  expenseDate: string;
+  paymentMethod: PaymentMethod;
+  paymentMode: "pago" | "pendente" | "parcelado";
+  installmentsCount?: number;
+  firstDueDate?: string;
+  firstInstallmentPaid?: boolean;
+  receiptFile?: File | null;
+  notes?: string;
+}
+
+export interface PhaseFinancialSummary {
+  phaseId: string;
+  phaseName: string;
+  plannedBudget: number;
+  spentAmount: number;
+  paidAmount: number;
+  pendingAmount: number;
+  progressPct: number;
+  status: PhaseStatus;
+  variance: number;
+  isOverBudget: boolean;
+}
+
+export interface CategoryFinancialSummary {
+  category: ExpenseCategory;
+  label: string;
+  amount: number;
+  percentage: number;
+}
+
+export interface UpcomingInstallmentItem {
+  installmentId: string;
+  expenseId: string;
+  expenseDescription: string;
+  phaseName: string;
+  installmentNumber: number;
+  totalInstallments: number;
+  amount: number;
+  dueDate: string;
+  isOverdue: boolean;
+  daysUntilDue: number;
+}
+
+export interface FinancialSummary {
+  totalBudget: number;
+  totalCommitted: number;
+  totalPaid: number;
+  totalPending: number;
+  remainingBudget: number;
+  budgetUsagePct: number;
+  physicalProgressPct: number;
+  phaseBreakdown: PhaseFinancialSummary[];
+  categoryBreakdown: CategoryFinancialSummary[];
+  upcomingInstallments: UpcomingInstallmentItem[];
+}
