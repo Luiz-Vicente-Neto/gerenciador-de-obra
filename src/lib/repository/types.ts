@@ -1,12 +1,19 @@
 import type {
   CreateExpenseInput,
+  CreateMaterialInput,
+  CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
+  CreateSupplierInput,
   Expense,
+  MaterialItem,
   Phase,
   Project,
+  Supplier,
+  UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
+  UpdateSupplierInput,
 } from "@/types/obra";
 
 export interface ObraRepository {
@@ -23,4 +30,19 @@ export interface ObraRepository {
   deleteExpense(expenseId: string): Promise<void>;
   toggleInstallmentPaid(expenseId: string, installmentId: string, paid: boolean): Promise<Expense>;
   getReceiptUrl(receiptUrlOrPath: string): Promise<string | null>;
+
+  // Fornecedores e Profissionais
+  listSuppliers(projectId: string): Promise<Supplier[]>;
+  createSupplier(projectId: string, input: CreateSupplierInput): Promise<Supplier>;
+  updateSupplier(supplierId: string, input: UpdateSupplierInput): Promise<Supplier>;
+  deleteSupplier(supplierId: string): Promise<void>;
+
+  // Materiais e Cotações
+  listMaterials(projectId: string): Promise<MaterialItem[]>;
+  createMaterial(projectId: string, input: CreateMaterialInput): Promise<MaterialItem>;
+  updateMaterial(materialId: string, input: UpdateMaterialInput): Promise<MaterialItem>;
+  deleteMaterial(materialId: string): Promise<void>;
+  addMaterialQuote(materialId: string, input: CreateMaterialQuoteInput): Promise<MaterialItem>;
+  selectMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem>;
+  deleteMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem>;
 }

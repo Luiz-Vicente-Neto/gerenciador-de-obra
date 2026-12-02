@@ -5,14 +5,22 @@ import { deriveExpenseStatus, generateInstallments, roundMoney } from "@/lib/dom
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
   CreateExpenseInput,
+  CreateMaterialInput,
+  CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
+  CreateSupplierInput,
   Expense,
   ExpenseInstallment,
+  MaterialItem,
+  MaterialQuote,
   Phase,
   Project,
+  Supplier,
+  UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
+  UpdateSupplierInput,
 } from "@/types/obra";
 
 interface DbProject {
@@ -101,6 +109,90 @@ function mapInstallment(row: DbInstallment): ExpenseInstallment {
     dueDate: row.due_date,
     paidAt: row.paid_at,
     status: row.status,
+  };
+}
+
+interface DbSupplier {
+  id: string;
+  project_id: string;
+  name: string;
+  category: Supplier["category"];
+  phone: string | null;
+  pix_key: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+interface DbMaterialQuote {
+  id: string;
+  material_id: string;
+  supplier_id: string | null;
+  supplier_name: string;
+  unit_price: number | string;
+  delivery_fee: number | string;
+  notes: string | null;
+  is_selected: boolean;
+  created_at: string;
+}
+
+interface DbMaterial {
+  id: string;
+  project_id: string;
+  phase_id: string | null;
+  name: string;
+  quantity: number | string;
+  unit: string;
+  estimated_unit_price: number | string;
+  status: MaterialItem["status"];
+  notes: string | null;
+  linked_expense_id: string | null;
+  created_at: string;
+  material_quotes?: DbMaterialQuote[] | null;
+}
+
+function mapSupplier(row: DbSupplier): Supplier {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    name: row.name,
+    category: row.category,
+    phone: row.phone ?? "",
+    pixKey: row.pix_key ?? "",
+    notes: row.notes ?? "",
+    createdAt: row.created_at,
+  };
+}
+
+function mapMaterialQuote(row: DbMaterialQuote): MaterialQuote {
+  return {
+    id: row.id,
+    materialId: row.material_id,
+    supplierId: row.supplier_id,
+    supplierName: row.supplier_name,
+    unitPrice: Number(row.unit_price ?? 0),
+    deliveryFee: Number(row.delivery_fee ?? 0),
+    notes: row.notes ?? "",
+    isSelected: Boolean(row.is_selected),
+    createdAt: row.created_at,
+  };
+}
+
+function mapMaterial(row: DbMaterial): MaterialItem {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    phaseId: row.phase_id,
+    name: row.name,
+    quantity: Number(row.quantity ?? 1),
+    unit: row.unit,
+    estimatedUnitPrice: Number(row.estimated_unit_price ?? 0),
+    status: row.status,
+    notes: row.notes ?? "",
+    linkedExpenseId: row.linked_expense_id ?? null,
+    quotes: (row.material_quotes ?? [])
+      .map(mapMaterialQuote)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    createdAt: row.created_at,
   };
 }
 
@@ -464,5 +556,203 @@ export class SupabaseObraRepository implements ObraRepository {
 
     if (error) return null;
     return data.signedUrl;
+  }
+
+  // --------------------------------------------------------------------------
+  // Fornecedores e Profissionais
+  // --------------------------------------------------------------------------
+
+  async listSuppliers(projectId: string): Promise<Supplier[]> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("suppliers")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("name", { ascending: true });
+
+    if (error) throw new Error(`Erro ao carregar fornecedores: ${error.message}`);
+    return (data as DbSupplier[]).map(mapSupplier);
+  }
+
+  async createSupplier(projectId: string, input: CreateSupplierInput): Promise<Supplier> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("suppliers")
+      .insert({
+        project_id: projectId,
+        name: input.name.trim(),
+        category: input.category,
+        phone: input.phone?.trim() || null,
+        pix_key: input.pixKey?.trim() || null,
+        notes: input.notes?.trim() || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(`Erro ao cadastrar fornecedor: ${error.message}`);
+    return mapSupplier(data as DbSupplier);
+  }
+
+  async updateSupplier(supplierId: string, input: UpdateSupplierInput): Promise<Supplier> {
+    const supabase = getSupabaseBrowserClient();
+    const payload: Record<string, unknown> = {};
+    if (input.name !== undefined) payload.name = input.name.trim();
+    if (input.category !== undefined) payload.category = input.category;
+    if (input.phone !== undefined) payload.phone = input.phone.trim() || null;
+    if (input.pixKey !== undefined) payload.pix_key = input.pixKey.trim() || null;
+    if (input.notes !== undefined) payload.notes = input.notes.trim() || null;
+
+    const { data, error } = await supabase
+      .from("suppliers")
+      .update(payload)
+      .eq("id", supplierId)
+      .select()
+      .single();
+
+    if (error) throw new Error(`Erro ao atualizar fornecedor: ${error.message}`);
+    return mapSupplier(data as DbSupplier);
+  }
+
+  async deleteSupplier(supplierId: string): Promise<void> {
+    const supabase = getSupabaseBrowserClient();
+    const { error } = await supabase.from("suppliers").delete().eq("id", supplierId);
+    if (error) throw new Error(`Erro ao excluir fornecedor: ${error.message}`);
+  }
+
+  // --------------------------------------------------------------------------
+  // Materiais e Cotações
+  // --------------------------------------------------------------------------
+
+  private async fetchMaterialById(materialId: string): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("materials")
+      .select("*, material_quotes(*)")
+      .eq("id", materialId)
+      .single();
+
+    if (error) throw new Error(`Erro ao carregar material: ${error.message}`);
+    return mapMaterial(data as DbMaterial);
+  }
+
+  async listMaterials(projectId: string): Promise<MaterialItem[]> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("materials")
+      .select("*, material_quotes(*)")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(`Erro ao carregar materiais: ${error.message}`);
+    return (data as DbMaterial[]).map(mapMaterial);
+  }
+
+  async createMaterial(projectId: string, input: CreateMaterialInput): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("materials")
+      .insert({
+        project_id: projectId,
+        phase_id: input.phaseId || null,
+        name: input.name.trim(),
+        quantity: Number(input.quantity),
+        unit: input.unit.trim() || "un",
+        estimated_unit_price: roundMoney(input.estimatedUnitPrice),
+        status: input.status ?? "a_comprar",
+        notes: input.notes?.trim() || null,
+      })
+      .select("*, material_quotes(*)")
+      .single();
+
+    if (error) throw new Error(`Erro ao adicionar material: ${error.message}`);
+    return mapMaterial(data as DbMaterial);
+  }
+
+  async updateMaterial(materialId: string, input: UpdateMaterialInput): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    const payload: Record<string, unknown> = {};
+    if (input.phaseId !== undefined) payload.phase_id = input.phaseId;
+    if (input.name !== undefined) payload.name = input.name.trim();
+    if (input.quantity !== undefined) payload.quantity = Number(input.quantity);
+    if (input.unit !== undefined) payload.unit = input.unit.trim() || "un";
+    if (input.estimatedUnitPrice !== undefined) {
+      payload.estimated_unit_price = roundMoney(input.estimatedUnitPrice);
+    }
+    if (input.status !== undefined) payload.status = input.status;
+    if (input.notes !== undefined) payload.notes = input.notes.trim() || null;
+    if (input.linkedExpenseId !== undefined) payload.linked_expense_id = input.linkedExpenseId;
+
+    const { data, error } = await supabase
+      .from("materials")
+      .update(payload)
+      .eq("id", materialId)
+      .select("*, material_quotes(*)")
+      .single();
+
+    if (error) throw new Error(`Erro ao atualizar material: ${error.message}`);
+    return mapMaterial(data as DbMaterial);
+  }
+
+  async deleteMaterial(materialId: string): Promise<void> {
+    const supabase = getSupabaseBrowserClient();
+    const { error } = await supabase.from("materials").delete().eq("id", materialId);
+    if (error) throw new Error(`Erro ao excluir material: ${error.message}`);
+  }
+
+  async addMaterialQuote(
+    materialId: string,
+    input: CreateMaterialQuoteInput
+  ): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    const current = await this.fetchMaterialById(materialId);
+    const shouldSelect = input.isSelected ?? current.quotes.length === 0;
+
+    if (shouldSelect) {
+      await supabase
+        .from("material_quotes")
+        .update({ is_selected: false })
+        .eq("material_id", materialId);
+    }
+
+    const { error } = await supabase.from("material_quotes").insert({
+      material_id: materialId,
+      supplier_id: input.supplierId || null,
+      supplier_name: input.supplierName.trim(),
+      unit_price: roundMoney(input.unitPrice),
+      delivery_fee: roundMoney(input.deliveryFee ?? 0),
+      notes: input.notes?.trim() || null,
+      is_selected: shouldSelect,
+    });
+
+    if (error) throw new Error(`Erro ao salvar cotação: ${error.message}`);
+
+    if (current.status === "a_comprar") {
+      await supabase.from("materials").update({ status: "cotado" }).eq("id", materialId);
+    }
+
+    return this.fetchMaterialById(materialId);
+  }
+
+  async selectMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    await supabase
+      .from("material_quotes")
+      .update({ is_selected: false })
+      .eq("material_id", materialId);
+
+    const { error } = await supabase
+      .from("material_quotes")
+      .update({ is_selected: true })
+      .eq("id", quoteId);
+
+    if (error) throw new Error(`Erro ao selecionar cotação: ${error.message}`);
+    return this.fetchMaterialById(materialId);
+  }
+
+  async deleteMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem> {
+    const supabase = getSupabaseBrowserClient();
+    const { error } = await supabase.from("material_quotes").delete().eq("id", quoteId);
+    if (error) throw new Error(`Erro ao excluir cotação: ${error.message}`);
+    return this.fetchMaterialById(materialId);
   }
 }

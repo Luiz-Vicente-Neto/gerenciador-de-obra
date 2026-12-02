@@ -1,12 +1,14 @@
 import { addMonthsISO, getTodayISO } from "@/lib/utils";
 import { DEFAULT_RESIDENTIAL_PHASES } from "@/lib/domain/templates";
 import { generateInstallments, roundMoney } from "@/lib/domain/finance";
-import type { Expense, Phase, Project } from "@/types/obra";
+import type { Expense, MaterialItem, Phase, Project, Supplier } from "@/types/obra";
 
 export interface DemoStoreState {
   projects: Project[];
   phases: Phase[];
   expenses: Expense[];
+  suppliers: Supplier[];
+  materials: MaterialItem[];
 }
 
 function shiftDays(isoDate: string, days: number): string {
@@ -237,5 +239,210 @@ export function createDemoSeedState(): DemoStoreState {
     };
   });
 
-  return { projects: [project], phases, expenses };
+  const suppliers: Supplier[] = [
+    {
+      id: "demo-sup-1",
+      projectId,
+      name: "Cerâmica São Bento",
+      category: "material",
+      phone: "(11) 99123-4410",
+      pixKey: "12.345.678/0001-90",
+      notes: "Entrega grátis para pedidos acima de R$ 2.500. Vendedor: Marcos.",
+      createdAt: `${shiftDays(today, -95)}T10:00:00Z`,
+    },
+    {
+      id: "demo-sup-2",
+      projectId,
+      name: "Equipe Mestre Carlos",
+      category: "mao_de_obra",
+      phone: "(11) 98455-2201",
+      pixKey: "carlos.mestreobra@email.com",
+      notes: "Empreitada estrutural, alvenaria e reboco. Medições toda sexta-feira.",
+      createdAt: `${shiftDays(today, -100)}T10:00:00Z`,
+    },
+    {
+      id: "demo-sup-3",
+      projectId,
+      name: "Casa da Elétrica & Hidráulica",
+      category: "material",
+      phone: "(11) 97211-8890",
+      pixKey: "financeiro@casaeletrica.com.br",
+      notes: "8% de desconto no PIX à vista para fiação e tubos Tigre.",
+      createdAt: `${shiftDays(today, -40)}T10:00:00Z`,
+    },
+    {
+      id: "demo-sup-4",
+      projectId,
+      name: "Madeireira & Telhas Sul",
+      category: "material",
+      phone: "(11) 96320-1144",
+      pixKey: "34.987.120/0001-55",
+      notes: "Prazo de 7 dias úteis para telha sanduíche sob medida.",
+      createdAt: `${shiftDays(today, -20)}T10:00:00Z`,
+    },
+    {
+      id: "demo-sup-5",
+      projectId,
+      name: "Marcelo Eletricista Predial",
+      category: "mao_de_obra",
+      phone: "(11) 99744-5532",
+      pixKey: "(11) 99744-5532",
+      notes: "Orçamento fechado de passagem de cabos, quadro geral e pontos de iluminação.",
+      createdAt: `${shiftDays(today, -15)}T10:00:00Z`,
+    },
+    {
+      id: "demo-sup-6",
+      projectId,
+      name: "Studio Arq & Eng",
+      category: "servico",
+      phone: "(11) 98801-3300",
+      pixKey: "contato@studioarqeng.com.br",
+      notes: "Responsável técnica (RRT) e acompanhamento mensal de obra.",
+      createdAt: `${shiftDays(today, -118)}T10:00:00Z`,
+    },
+  ];
+
+  const materials: MaterialItem[] = [
+    {
+      id: "demo-mat-1",
+      projectId,
+      phaseId: phases[6]?.id ?? null,
+      name: "Porcelanato acetinado 80x80 cm (área interna)",
+      quantity: 140,
+      unit: "m²",
+      estimatedUnitPrice: 98,
+      status: "cotado",
+      notes: "Considerar 10% de perda para recortes e rodapé.",
+      linkedExpenseId: null,
+      createdAt: `${shiftDays(today, -5)}T10:00:00Z`,
+      quotes: [
+        {
+          id: "demo-q-1",
+          materialId: "demo-mat-1",
+          supplierId: null,
+          supplierName: "Mega Pisos Home Center",
+          unitPrice: 96.9,
+          deliveryFee: 320,
+          notes: "Entrega em 5 dias úteis",
+          isSelected: false,
+          createdAt: `${shiftDays(today, -4)}T10:00:00Z`,
+        },
+        {
+          id: "demo-q-2",
+          materialId: "demo-mat-1",
+          supplierId: "demo-sup-1",
+          supplierName: "Cerâmica São Bento",
+          unitPrice: 84.5,
+          deliveryFee: 0,
+          notes: "Lote único retificado — frete grátis no PIX",
+          isSelected: true,
+          createdAt: `${shiftDays(today, -3)}T10:00:00Z`,
+        },
+        {
+          id: "demo-q-3",
+          materialId: "demo-mat-1",
+          supplierId: null,
+          supplierName: "Outlet Revestimentos",
+          unitPrice: 88.0,
+          deliveryFee: 250,
+          notes: "Parcelamento em 3x no cartão",
+          isSelected: false,
+          createdAt: `${shiftDays(today, -3)}T14:00:00Z`,
+        },
+      ],
+    },
+    {
+      id: "demo-mat-2",
+      projectId,
+      phaseId: phases[6]?.id ?? null,
+      name: "Argamassa colante AC-III branca (20 kg)",
+      quantity: 55,
+      unit: "saco",
+      estimatedUnitPrice: 44,
+      status: "cotado",
+      notes: "Indicada para porcelanato grande formato.",
+      linkedExpenseId: null,
+      createdAt: `${shiftDays(today, -4)}T11:00:00Z`,
+      quotes: [
+        {
+          id: "demo-q-4",
+          materialId: "demo-mat-2",
+          supplierId: "demo-sup-1",
+          supplierName: "Cerâmica São Bento",
+          unitPrice: 38.9,
+          deliveryFee: 0,
+          notes: "Vai junto no caminhão do porcelanato",
+          isSelected: true,
+          createdAt: `${shiftDays(today, -3)}T11:30:00Z`,
+        },
+        {
+          id: "demo-q-5",
+          materialId: "demo-mat-2",
+          supplierId: null,
+          supplierName: "Depósito Constrular",
+          unitPrice: 43.5,
+          deliveryFee: 90,
+          notes: "Pronta entrega",
+          isSelected: false,
+          createdAt: `${shiftDays(today, -3)}T12:00:00Z`,
+        },
+      ],
+    },
+    {
+      id: "demo-mat-3",
+      projectId,
+      phaseId: phases[5]?.id ?? null,
+      name: "Cabo flexível 2,5mm e 4,0mm (rolo 100 m)",
+      quantity: 12,
+      unit: "rolo",
+      estimatedUnitPrice: 215,
+      status: "a_comprar",
+      notes: "Cores: azul, verde, vermelho e preto (marca Sil ou Corfio).",
+      linkedExpenseId: null,
+      createdAt: `${shiftDays(today, -2)}T09:00:00Z`,
+      quotes: [],
+    },
+    {
+      id: "demo-mat-4",
+      projectId,
+      phaseId: phases[7]?.id ?? null,
+      name: "Esquadrias de alumínio linha Suprema preto fosco",
+      quantity: 1,
+      unit: "kit",
+      estimatedUnitPrice: 23500,
+      status: "a_comprar",
+      notes: "Aguardar medição final após conclusão do reboco dos vãos.",
+      linkedExpenseId: null,
+      createdAt: `${shiftDays(today, -1)}T16:00:00Z`,
+      quotes: [],
+    },
+    {
+      id: "demo-mat-5",
+      projectId,
+      phaseId: phases[5]?.id ?? null,
+      name: "Kit tubos Tigre água fria/esgoto + conduítes",
+      quantity: 1,
+      unit: "kit",
+      estimatedUnitPrice: 8200,
+      status: "entregue",
+      notes: "Entregue e conferido no canteiro.",
+      linkedExpenseId: "demo-exp-9",
+      createdAt: `${shiftDays(today, -10)}T08:00:00Z`,
+      quotes: [
+        {
+          id: "demo-q-6",
+          materialId: "demo-mat-5",
+          supplierId: "demo-sup-3",
+          supplierName: "Casa da Elétrica & Hidráulica",
+          unitPrice: 7850,
+          deliveryFee: 0,
+          notes: "Fechado com 8% de desconto no PIX",
+          isSelected: true,
+          createdAt: `${shiftDays(today, -8)}T15:00:00Z`,
+        },
+      ],
+    },
+  ];
+
+  return { projects: [project], phases, expenses, suppliers, materials };
 }

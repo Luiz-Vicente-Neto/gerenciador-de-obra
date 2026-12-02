@@ -5,13 +5,21 @@ import { createDemoSeedState, type DemoStoreState } from "@/lib/repository/demoS
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
   CreateExpenseInput,
+  CreateMaterialInput,
+  CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
+  CreateSupplierInput,
   Expense,
+  MaterialItem,
+  MaterialQuote,
   Phase,
   Project,
+  Supplier,
+  UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
+  UpdateSupplierInput,
 } from "@/types/obra";
 
 const STORAGE_KEY = "obratrack_demo_state_v1";
@@ -43,7 +51,19 @@ function readState(): DemoStoreState {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
       return seeded;
     }
-    return JSON.parse(raw) as DemoStoreState;
+    const parsed = JSON.parse(raw) as Partial<DemoStoreState>;
+    const seeded = createDemoSeedState();
+    const hydrated: DemoStoreState = {
+      projects: parsed.projects ?? seeded.projects,
+      phases: parsed.phases ?? seeded.phases,
+      expenses: parsed.expenses ?? seeded.expenses,
+      suppliers: parsed.suppliers ?? seeded.suppliers,
+      materials: parsed.materials ?? seeded.materials,
+    };
+    if (!parsed.suppliers || !parsed.materials) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated));
+    }
+    return hydrated;
   } catch {
     const seeded = createDemoSeedState();
     return seeded;
@@ -283,5 +303,190 @@ export class LocalObraRepository implements ObraRepository {
 
   async getReceiptUrl(receiptUrlOrPath: string): Promise<string | null> {
     return receiptUrlOrPath || null;
+  }
+
+  // --------------------------------------------------------------------------
+  // Fornecedores e Profissionais
+  // --------------------------------------------------------------------------
+
+  async listSuppliers(projectId: string): Promise<Supplier[]> {
+    return readState()
+      .suppliers.filter((s) => s.projectId === projectId)
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }
+
+  async createSupplier(projectId: string, input: CreateSupplierInput): Promise<Supplier> {
+    const state = readState();
+    const supplier: Supplier = {
+      id: createId("sup"),
+      projectId,
+      name: input.name.trim(),
+      category: input.category,
+      phone: input.phone?.trim() ?? "",
+      pixKey: input.pixKey?.trim() ?? "",
+      notes: input.notes?.trim() ?? "",
+      createdAt: new Date().toISOString(),
+    };
+    state.suppliers.push(supplier);
+    writeState(state);
+    return supplier;
+  }
+
+  async updateSupplier(supplierId: string, input: UpdateSupplierInput): Promise<Supplier> {
+    const state = readState();
+    const index = state.suppliers.findIndex((s) => s.id === supplierId);
+    if (index === -1) throw new Error("Fornecedor não encontrado.");
+
+    const updated: Supplier = {
+      ...state.suppliers[index],
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
+      ...(input.pixKey !== undefined ? { pixKey: input.pixKey.trim() } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
+    };
+
+    state.suppliers[index] = updated;
+    writeState(state);
+    return updated;
+  }
+
+  async deleteSupplier(supplierId: string): Promise<void> {
+    const state = readState();
+    state.suppliers = state.suppliers.filter((s) => s.id !== supplierId);
+    writeState(state);
+  }
+
+  // --------------------------------------------------------------------------
+  // Materiais e Cotações
+  // --------------------------------------------------------------------------
+
+  async listMaterials(projectId: string): Promise<MaterialItem[]> {
+    return readState()
+      .materials.filter((m) => m.projectId === projectId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async createMaterial(projectId: string, input: CreateMaterialInput): Promise<MaterialItem> {
+    const state = readState();
+    const material: MaterialItem = {
+      id: createId("mat"),
+      projectId,
+      phaseId: input.phaseId || null,
+      name: input.name.trim(),
+      quantity: Number(input.quantity),
+      unit: input.unit.trim() || "un",
+      estimatedUnitPrice: roundMoney(input.estimatedUnitPrice),
+      status: input.status ?? "a_comprar",
+      notes: input.notes?.trim() ?? "",
+      linkedExpenseId: null,
+      quotes: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    state.materials.unshift(material);
+    writeState(state);
+    return material;
+  }
+
+  async updateMaterial(materialId: string, input: UpdateMaterialInput): Promise<MaterialItem> {
+    const state = readState();
+    const index = state.materials.findIndex((m) => m.id === materialId);
+    if (index === -1) throw new Error("Material não encontrado.");
+
+    const current = state.materials[index];
+    const updated: MaterialItem = {
+      ...current,
+      ...(input.phaseId !== undefined ? { phaseId: input.phaseId } : {}),
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.quantity !== undefined ? { quantity: Number(input.quantity) } : {}),
+      ...(input.unit !== undefined ? { unit: input.unit.trim() || "un" } : {}),
+      ...(input.estimatedUnitPrice !== undefined
+        ? { estimatedUnitPrice: roundMoney(input.estimatedUnitPrice) }
+        : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
+      ...(input.linkedExpenseId !== undefined ? { linkedExpenseId: input.linkedExpenseId } : {}),
+    };
+
+    state.materials[index] = updated;
+    writeState(state);
+    return updated;
+  }
+
+  async deleteMaterial(materialId: string): Promise<void> {
+    const state = readState();
+    state.materials = state.materials.filter((m) => m.id !== materialId);
+    writeState(state);
+  }
+
+  async addMaterialQuote(
+    materialId: string,
+    input: CreateMaterialQuoteInput
+  ): Promise<MaterialItem> {
+    const state = readState();
+    const index = state.materials.findIndex((m) => m.id === materialId);
+    if (index === -1) throw new Error("Material não encontrado.");
+
+    const material = state.materials[index];
+    const shouldSelect = input.isSelected ?? material.quotes.length === 0;
+
+    const newQuote: MaterialQuote = {
+      id: createId("quote"),
+      materialId,
+      supplierId: input.supplierId ?? null,
+      supplierName: input.supplierName.trim(),
+      unitPrice: roundMoney(input.unitPrice),
+      deliveryFee: roundMoney(input.deliveryFee ?? 0),
+      notes: input.notes?.trim() ?? "",
+      isSelected: shouldSelect,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextQuotes = shouldSelect
+      ? [...material.quotes.map((q) => ({ ...q, isSelected: false })), newQuote]
+      : [...material.quotes, newQuote];
+
+    const updated: MaterialItem = {
+      ...material,
+      status: material.status === "a_comprar" ? "cotado" : material.status,
+      quotes: nextQuotes,
+    };
+
+    state.materials[index] = updated;
+    writeState(state);
+    return updated;
+  }
+
+  async selectMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem> {
+    const state = readState();
+    const index = state.materials.findIndex((m) => m.id === materialId);
+    if (index === -1) throw new Error("Material não encontrado.");
+
+    const material = state.materials[index];
+    const updated: MaterialItem = {
+      ...material,
+      quotes: material.quotes.map((q) => ({ ...q, isSelected: q.id === quoteId })),
+    };
+
+    state.materials[index] = updated;
+    writeState(state);
+    return updated;
+  }
+
+  async deleteMaterialQuote(materialId: string, quoteId: string): Promise<MaterialItem> {
+    const state = readState();
+    const index = state.materials.findIndex((m) => m.id === materialId);
+    if (index === -1) throw new Error("Material não encontrado.");
+
+    const material = state.materials[index];
+    const updated: MaterialItem = {
+      ...material,
+      quotes: material.quotes.filter((q) => q.id !== quoteId),
+    };
+
+    state.materials[index] = updated;
+    writeState(state);
+    return updated;
   }
 }
