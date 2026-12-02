@@ -17,6 +17,77 @@ export type InstallmentStatus = "pago" | "pendente";
 export type PhaseStatus = "nao_iniciada" | "em_andamento" | "concluida";
 export type SupplierCategory = "material" | "mao_de_obra" | "servico";
 export type MaterialStatus = "a_comprar" | "cotado" | "comprado" | "entregue";
+export type WeatherCondition = "sol" | "parcial" | "nublado" | "chuva";
+export type MemberRole = "owner" | "editor" | "viewer";
+
+export interface DiaryChecklistItem {
+  id: string;
+  text: string;
+  resolved: boolean;
+}
+
+export interface DiaryPhoto {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+export interface DailyLog {
+  id: string;
+  projectId: string;
+  phaseId: string | null;
+  logDate: string;
+  weather: WeatherCondition;
+  workersCount: number;
+  title: string;
+  summary: string;
+  pendingIssues: DiaryChecklistItem[];
+  photos: DiaryPhoto[];
+  createdAt: string;
+}
+
+export interface CreateDailyLogInput {
+  phaseId: string | null;
+  logDate: string;
+  weather: WeatherCondition;
+  workersCount: number;
+  title: string;
+  summary: string;
+  pendingIssues: string[];
+  photoFiles?: File[];
+}
+
+export interface DiarySummary {
+  totalLogs: number;
+  totalPhotos: number;
+  openIssuesCount: number;
+  resolvedIssuesCount: number;
+}
+
+export interface GalleryPhotoItem {
+  photoId: string;
+  logId: string;
+  logDate: string;
+  logTitle: string;
+  phaseName: string;
+  url: string;
+  caption: string;
+}
+
+export interface ProjectMember {
+  id: string;
+  projectId: string;
+  email: string;
+  displayName: string;
+  role: MemberRole;
+  status: "ativo" | "pendente";
+  createdAt: string;
+}
+
+export interface InviteMemberInput {
+  email: string;
+  role: "editor" | "viewer";
+}
 
 export interface Supplier {
   id: string;

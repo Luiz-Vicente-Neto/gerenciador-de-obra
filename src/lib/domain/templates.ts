@@ -1,10 +1,25 @@
 import type {
   ExpenseCategory,
   MaterialStatus,
+  MemberRole,
   PaymentMethod,
   PhaseStatus,
   SupplierCategory,
+  WeatherCondition,
 } from "@/types/obra";
+
+export const WEATHER_LABELS: Record<WeatherCondition, string> = {
+  sol: "Ensolarado",
+  parcial: "Parc. nublado",
+  nublado: "Nublado",
+  chuva: "Chuvoso",
+};
+
+export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = {
+  owner: "Proprietário",
+  editor: "Editor",
+  viewer: "Visualizador",
+};
 
 export const SUPPLIER_CATEGORY_LABELS: Record<SupplierCategory, string> = {
   material: "Depósito / Materiais",
