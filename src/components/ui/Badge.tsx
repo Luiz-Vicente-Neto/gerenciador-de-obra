@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 type BadgeVariant = "default" | "success" | "warning" | "danger" | "info" | "brand";
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  default: "bg-slate-100 text-slate-700 border-slate-200",
-  success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  warning: "bg-amber-50 text-amber-800 border-amber-200",
-  danger: "bg-rose-50 text-rose-700 border-rose-200",
-  info: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  brand: "bg-orange-50 text-orange-800 border-orange-200",
+  default: "bg-[#EFECE6] text-[#52525B] border-[#E4E2DD]",
+  success: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
+  warning: "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]",
+  danger: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]",
+  info: "bg-[#EFECE6] text-[#18181B] border-[#D6D3CD]",
+  brand: "bg-[#FFF7ED] text-[#EA580C] border-[#FED7AA]",
 };
 
 interface BadgeProps {
@@ -22,7 +22,7 @@ export function Badge({ children, variant = "default", className }: BadgeProps) 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium tracking-tight",
         VARIANT_CLASSES[variant],
         className
       )}

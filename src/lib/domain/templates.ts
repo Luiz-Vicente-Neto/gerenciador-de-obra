@@ -58,11 +58,11 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 };
 
 export const EXPENSE_CATEGORY_COLORS: Record<ExpenseCategory, string> = {
-  material: "#c2410c",
-  mao_de_obra: "#0f766e",
-  taxas_projeto: "#4f46e5",
-  equipamento: "#d97706",
-  outros: "#64748b",
+  material: "#EA580C",
+  mao_de_obra: "#15803D",
+  taxas_projeto: "#D97706",
+  equipamento: "#52525B",
+  outros: "#A1A1AA",
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
