@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Camera, FileText, Loader2, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -13,19 +13,34 @@ import type {
   ExpenseCategory,
   PaymentMethod,
   Phase,
+  Supplier,
 } from "@/types/obra";
+
+export interface ExpensePrefill {
+  description?: string;
+  totalAmount?: number;
+  supplierName?: string;
+  phaseId?: string | null;
+  category?: ExpenseCategory;
+  notes?: string;
+  sourceMaterialId?: string;
+}
 
 interface QuickExpenseModalProps {
   open: boolean;
   onClose: () => void;
   phases: Phase[];
-  onSubmit: (input: CreateExpenseInput) => Promise<void>;
+  suppliers?: Supplier[];
+  prefill?: ExpensePrefill | null;
+  onSubmit: (input: CreateExpenseInput, sourceMaterialId?: string) => Promise<void>;
 }
 
 export function QuickExpenseModal({
   open,
   onClose,
   phases,
+  suppliers = [],
+  prefill = null,
   onSubmit,
 }: QuickExpenseModalProps) {
   const today = getTodayISO();
@@ -44,6 +59,23 @@ export function QuickExpenseModal({
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (prefill) {
+      setDescription(prefill.description ?? "");
+      setTotalAmount(
+        prefill.totalAmount !== undefined && prefill.totalAmount > 0
+          ? String(prefill.totalAmount)
+          : ""
+      );
+      setCategory(prefill.category ?? "material");
+      setPhaseId(prefill.phaseId ?? "");
+      setSupplierName(prefill.supplierName ?? "");
+      setNotes(prefill.notes ?? "");
+      setError(null);
+    }
+  }, [open, prefill]);
 
   const numericTotal = Number(totalAmount.replace(",", "."));
   const numericInstallments = Math.max(2, Math.min(60, Number(installmentsCount) || 2));
@@ -81,21 +113,24 @@ export function QuickExpenseModal({
     setSaving(true);
     setError(null);
     try {
-      await onSubmit({
-        description: description.trim(),
-        totalAmount: numericTotal,
-        category,
-        phaseId: phaseId || null,
-        supplierName: supplierName.trim(),
-        expenseDate,
-        paymentMethod,
-        paymentMode,
-        installmentsCount: paymentMode === "parcelado" ? numericInstallments : 1,
-        firstDueDate: paymentMode === "pago" ? expenseDate : firstDueDate,
-        firstInstallmentPaid,
-        receiptFile,
-        notes: notes.trim(),
-      });
+      await onSubmit(
+        {
+          description: description.trim(),
+          totalAmount: numericTotal,
+          category,
+          phaseId: phaseId || null,
+          supplierName: supplierName.trim(),
+          expenseDate,
+          paymentMethod,
+          paymentMode,
+          installmentsCount: paymentMode === "parcelado" ? numericInstallments : 1,
+          firstDueDate: paymentMode === "pago" ? expenseDate : firstDueDate,
+          firstInstallmentPaid,
+          receiptFile,
+          notes: notes.trim(),
+        },
+        prefill?.sourceMaterialId
+      );
       resetForm();
       onClose();
     } catch (err) {
@@ -185,11 +220,19 @@ export function QuickExpenseModal({
             </label>
             <input
               type="text"
+              list="obratrack-suppliers-list"
               value={supplierName}
               onChange={(e) => setSupplierName(e.target.value)}
               placeholder="Depósito, loja ou pedreiro"
               className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-600"
             />
+            {suppliers.length > 0 && (
+              <datalist id="obratrack-suppliers-list">
+                {suppliers.map((sup) => (
+                  <option key={sup.id} value={sup.name} />
+                ))}
+              </datalist>
+            )}
           </div>
 
           <div className="sm:col-span-3">
