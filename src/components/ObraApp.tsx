@@ -7,35 +7,53 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Package,
   Plus,
   ReceiptText,
   Settings,
+  Users,
 } from "lucide-react";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 import { ExpensesView } from "@/components/expenses/ExpensesView";
-import { QuickExpenseModal } from "@/components/expenses/QuickExpenseModal";
+import {
+  QuickExpenseModal,
+  type ExpensePrefill,
+} from "@/components/expenses/QuickExpenseModal";
+import { MaterialsView } from "@/components/materials/MaterialsView";
 import { PhasesView } from "@/components/phases/PhasesView";
 import { CreateProjectModal } from "@/components/projects/CreateProjectModal";
 import { SettingsView } from "@/components/settings/SettingsView";
+import { SuppliersView } from "@/components/suppliers/SuppliersView";
 import { Badge } from "@/components/ui/Badge";
 import { calculateFinancialSummary } from "@/lib/domain/finance";
+import {
+  getMaterialEffectiveTotal,
+  getSelectedOrBestQuote,
+} from "@/lib/domain/materials";
 import { LocalObraRepository, resetDemoStore } from "@/lib/repository/localRepository";
 import { SupabaseObraRepository } from "@/lib/repository/supabaseRepository";
 import type { ObraRepository } from "@/lib/repository/types";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
   CreateExpenseInput,
+  CreateMaterialInput,
+  CreateMaterialQuoteInput,
   CreatePhaseInput,
   CreateProjectInput,
+  CreateSupplierInput,
   Expense,
+  MaterialItem,
   Phase,
   Project,
+  Supplier,
+  UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
+  UpdateSupplierInput,
 } from "@/types/obra";
 
-type AppTab = "dashboard" | "expenses" | "phases" | "settings";
+type AppTab = "dashboard" | "expenses" | "phases" | "materials" | "suppliers" | "settings";
 type SessionMode = "checking" | "unauthenticated" | "demo" | "supabase";
 
 const DEMO_SESSION_KEY = "obratrack_session_demo_v1";
@@ -48,9 +66,12 @@ export function ObraApp() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [phases, setPhases] = useState<Phase[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [materials, setMaterials] = useState<MaterialItem[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
+  const [expensePrefill, setExpensePrefill] = useState<ExpensePrefill | null>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
 
   const repository: ObraRepository | null = useMemo(() => {
@@ -123,12 +144,17 @@ export function ObraApp() {
 
   const loadProjectDetails = useCallback(
     async (repo: ObraRepository, projectId: string) => {
-      const [loadedPhases, loadedExpenses] = await Promise.all([
-        repo.listPhases(projectId),
-        repo.listExpenses(projectId),
-      ]);
+      const [loadedPhases, loadedExpenses, loadedSuppliers, loadedMaterials] =
+        await Promise.all([
+          repo.listPhases(projectId),
+          repo.listExpenses(projectId),
+          repo.listSuppliers(projectId),
+          repo.listMaterials(projectId),
+        ]);
       setPhases(loadedPhases);
       setExpenses(loadedExpenses);
+      setSuppliers(loadedSuppliers);
+      setMaterials(loadedMaterials);
     },
     []
   );
@@ -145,6 +171,8 @@ export function ObraApp() {
           setActiveProjectId(null);
           setPhases([]);
           setExpenses([]);
+          setSuppliers([]);
+          setMaterials([]);
           setNewProjectOpen(true);
           return;
         }
@@ -196,6 +224,8 @@ export function ObraApp() {
     setActiveProjectId(null);
     setPhases([]);
     setExpenses([]);
+    setSuppliers([]);
+    setMaterials([]);
     setUserEmail(null);
     setSessionMode("unauthenticated");
   }
@@ -243,10 +273,106 @@ export function ObraApp() {
     setExpenses((prev) => prev.map((e) => (e.phaseId === phaseId ? { ...e, phaseId: null } : e)));
   }
 
-  async function handleCreateExpense(input: CreateExpenseInput) {
+  async function handleCreateExpense(
+    input: CreateExpenseInput,
+    sourceMaterialId?: string
+  ) {
     if (!repository || !activeProject) return;
     const created = await repository.createExpense(activeProject.id, input);
     setExpenses((prev) => [created, ...prev]);
+
+    if (sourceMaterialId) {
+      const updatedMaterial = await repository.updateMaterial(sourceMaterialId, {
+        status: "comprado",
+        linkedExpenseId: created.id,
+      });
+      setMaterials((prev) =>
+        prev.map((m) => (m.id === updatedMaterial.id ? updatedMaterial : m))
+      );
+    }
+  }
+
+  async function handleCreateSupplier(input: CreateSupplierInput) {
+    if (!repository || !activeProject) return;
+    const created = await repository.createSupplier(activeProject.id, input);
+    setSuppliers((prev) =>
+      [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    );
+  }
+
+  async function handleUpdateSupplier(supplierId: string, input: UpdateSupplierInput) {
+    if (!repository) return;
+    const updated = await repository.updateSupplier(supplierId, input);
+    setSuppliers((prev) =>
+      prev
+        .map((s) => (s.id === updated.id ? updated : s))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    );
+  }
+
+  async function handleDeleteSupplier(supplierId: string) {
+    if (!repository) return;
+    await repository.deleteSupplier(supplierId);
+    setSuppliers((prev) => prev.filter((s) => s.id !== supplierId));
+  }
+
+  async function handleCreateMaterial(input: CreateMaterialInput) {
+    if (!repository || !activeProject) return;
+    const created = await repository.createMaterial(activeProject.id, input);
+    setMaterials((prev) => [created, ...prev]);
+  }
+
+  async function handleUpdateMaterial(materialId: string, input: UpdateMaterialInput) {
+    if (!repository) return;
+    const updated = await repository.updateMaterial(materialId, input);
+    setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+  }
+
+  async function handleDeleteMaterial(materialId: string) {
+    if (!repository) return;
+    await repository.deleteMaterial(materialId);
+    setMaterials((prev) => prev.filter((m) => m.id !== materialId));
+  }
+
+  async function handleAddMaterialQuote(
+    materialId: string,
+    input: CreateMaterialQuoteInput
+  ) {
+    if (!repository) return;
+    const updated = await repository.addMaterialQuote(materialId, input);
+    setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+  }
+
+  async function handleSelectMaterialQuote(materialId: string, quoteId: string) {
+    if (!repository) return;
+    const updated = await repository.selectMaterialQuote(materialId, quoteId);
+    setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+  }
+
+  async function handleDeleteMaterialQuote(materialId: string, quoteId: string) {
+    if (!repository) return;
+    const updated = await repository.deleteMaterialQuote(materialId, quoteId);
+    setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+  }
+
+  function handleOpenNewExpenseBlank() {
+    setExpensePrefill(null);
+    setQuickExpenseOpen(true);
+  }
+
+  function handleConvertMaterialToExpense(material: MaterialItem) {
+    const chosen = getSelectedOrBestQuote(material);
+    const total = getMaterialEffectiveTotal(material);
+    setExpensePrefill({
+      description: `${material.name} (${material.quantity} ${material.unit})`,
+      totalAmount: total,
+      supplierName: chosen?.supplierName ?? "",
+      phaseId: material.phaseId,
+      category: "material",
+      notes: chosen?.notes || material.notes,
+      sourceMaterialId: material.id,
+    });
+    setQuickExpenseOpen(true);
   }
 
   async function handleDeleteExpense(expenseId: string) {
@@ -292,11 +418,55 @@ export function ObraApp() {
     );
   }
 
-  const navItems: Array<{ id: AppTab; label: string; icon: typeof LayoutDashboard }> = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "expenses", label: "Financeiro", icon: ReceiptText },
-    { id: "phases", label: "Fases", icon: Layers },
-    { id: "settings", label: "Config.", icon: Settings },
+  const navItems: Array<{
+    id: AppTab;
+    label: string;
+    mobileLabel: string;
+    icon: typeof LayoutDashboard;
+    showInMobileBar: boolean;
+  }> = [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      mobileLabel: "Início",
+      icon: LayoutDashboard,
+      showInMobileBar: true,
+    },
+    {
+      id: "expenses",
+      label: "Financeiro",
+      mobileLabel: "Gastos",
+      icon: ReceiptText,
+      showInMobileBar: true,
+    },
+    {
+      id: "phases",
+      label: "Fases da Obra",
+      mobileLabel: "Fases",
+      icon: Layers,
+      showInMobileBar: true,
+    },
+    {
+      id: "materials",
+      label: "Materiais",
+      mobileLabel: "Materiais",
+      icon: Package,
+      showInMobileBar: true,
+    },
+    {
+      id: "suppliers",
+      label: "Fornecedores",
+      mobileLabel: "Contatos",
+      icon: Users,
+      showInMobileBar: true,
+    },
+    {
+      id: "settings",
+      label: "Configurações",
+      mobileLabel: "Config.",
+      icon: Settings,
+      showInMobileBar: false,
+    },
   ];
 
   return (
@@ -319,7 +489,7 @@ export function ObraApp() {
           <button
             type="button"
             disabled={!activeProject}
-            onClick={() => setQuickExpenseOpen(true)}
+            onClick={handleOpenNewExpenseBlank}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
@@ -388,14 +558,28 @@ export function ObraApp() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          aria-label="Sair"
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("settings")}
+            aria-label="Configurações da obra"
+            className={`rounded-lg p-2 ${
+              activeTab === "settings"
+                ? "bg-orange-50 text-orange-700"
+                : "text-slate-500 hover:bg-slate-100"
+            }`}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Sair"
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       {/* Conteúdo Principal */}
@@ -435,7 +619,7 @@ export function ObraApp() {
                   handleToggleInstallment(expId, instId, true)
                 }
                 onNavigateTab={(tab) => setActiveTab(tab)}
-                onOpenNewExpense={() => setQuickExpenseOpen(true)}
+                onOpenNewExpense={handleOpenNewExpenseBlank}
               />
             )}
 
@@ -444,7 +628,7 @@ export function ObraApp() {
                 projectName={activeProject.name}
                 expenses={expenses}
                 phases={phases}
-                onOpenNewExpense={() => setQuickExpenseOpen(true)}
+                onOpenNewExpense={handleOpenNewExpenseBlank}
                 onDeleteExpense={handleDeleteExpense}
                 onToggleInstallment={handleToggleInstallment}
                 onResolveReceiptUrl={(path) =>
@@ -461,6 +645,31 @@ export function ObraApp() {
                 onCreatePhase={handleCreatePhase}
                 onUpdatePhase={handleUpdatePhase}
                 onDeletePhase={handleDeletePhase}
+              />
+            )}
+
+            {activeTab === "materials" && (
+              <MaterialsView
+                materials={materials}
+                phases={phases}
+                suppliers={suppliers}
+                onCreateMaterial={handleCreateMaterial}
+                onUpdateMaterial={handleUpdateMaterial}
+                onDeleteMaterial={handleDeleteMaterial}
+                onAddQuote={handleAddMaterialQuote}
+                onSelectQuote={handleSelectMaterialQuote}
+                onDeleteQuote={handleDeleteMaterialQuote}
+                onConvertToExpense={handleConvertMaterialToExpense}
+              />
+            )}
+
+            {activeTab === "suppliers" && (
+              <SuppliersView
+                suppliers={suppliers}
+                expenses={expenses}
+                onCreateSupplier={handleCreateSupplier}
+                onUpdateSupplier={handleUpdateSupplier}
+                onDeleteSupplier={handleDeleteSupplier}
               />
             )}
 
@@ -483,7 +692,7 @@ export function ObraApp() {
       {activeProject && (
         <button
           type="button"
-          onClick={() => setQuickExpenseOpen(true)}
+          onClick={handleOpenNewExpenseBlank}
           aria-label="Novo gasto"
           className="fixed right-4 bottom-20 z-30 flex items-center gap-2 rounded-full bg-orange-700 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-900/30 transition hover:bg-orange-800 active:scale-95 lg:hidden"
         >
@@ -493,31 +702,38 @@ export function ObraApp() {
       )}
 
       {/* Barra de navegação inferior Mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur-sm lg:hidden">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium ${
-                active ? "text-orange-700" : "text-slate-500"
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              {item.label}
-            </button>
-          );
-        })}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur-sm lg:hidden">
+        {navItems
+          .filter((item) => item.showInMobileBar)
+          .map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium ${
+                  active ? "text-orange-700" : "text-slate-500"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                {item.mobileLabel}
+              </button>
+            );
+          })}
       </nav>
 
       {/* Modais globais */}
       <QuickExpenseModal
         open={quickExpenseOpen}
-        onClose={() => setQuickExpenseOpen(false)}
+        onClose={() => {
+          setQuickExpenseOpen(false);
+          setExpensePrefill(null);
+        }}
         phases={phases}
+        suppliers={suppliers}
+        prefill={expensePrefill}
         onSubmit={handleCreateExpense}
       />
 
