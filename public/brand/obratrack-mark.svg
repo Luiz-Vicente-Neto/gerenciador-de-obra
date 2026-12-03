@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Símbolo ObraTrack">
+  <!-- Contêiner técnico grafite (raio 10px proporcional ao grid 64x64) -->
+  <rect width="64" height="64" rx="10" fill="#18181B"/>
+  <!-- Estrutura arquitetônica (cobertura + pilares em linha de prancha) -->
+  <path d="M16 30L32 16L48 30" stroke="#F7F6F2" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M21 26V41H43V26" stroke="#F7F6F2" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Barra de medição / avanço segmentado em Terracota (#EA580C) -->
+  <rect x="16" y="47" width="12" height="4.5" rx="1" fill="#EA580C"/>
+  <rect x="30" y="47" width="10" height="4.5" rx="1" fill="#EA580C"/>
+  <rect x="42" y="47" width="6" height="4.5" rx="1" fill="#52525B"/>
+</svg>

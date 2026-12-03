@@ -4,13 +4,13 @@ import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
-  Compass,
   Layers,
   Loader2,
   Package,
   Play,
   ReceiptText,
 } from "lucide-react";
+import { ObraTrackLogo } from "@/components/brand/ObraTrackLogo";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/Badge";
 
@@ -67,19 +67,10 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
       {/* Coluna esquerda — Prancha técnica / Especificação do sistema */}
       <section className="flex flex-col justify-between border-b border-[#E4E2DD] bg-[#EFECE6] px-6 py-8 lg:col-span-6 lg:border-r lg:border-b-0 lg:px-12 lg:py-12 xl:col-span-7">
         <div className="flex items-center justify-between border-b border-[#D6D3CD] pb-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#18181B] text-[#F7F6F2]">
-              <Compass className="h-5 w-5" strokeWidth={1.75} />
-            </div>
-            <div>
-              <span className="block text-base font-bold tracking-[-0.02em] text-[#18181B]">
-                ObraTrack
-              </span>
-              <span className="font-data block text-[11px] text-[#52525B]">
-                SISTEMA DE GESTÃO DE OBRA • REV. 04
-              </span>
-            </div>
-          </div>
+          <ObraTrackLogo
+            subtitle="GESTÃO TÉCNICA DE OBRA • REV. 04"
+            markClassName="h-10 w-10"
+          />
 
           <span className="font-data hidden rounded border border-[#D6D3CD] bg-[#F7F6F2] px-2.5 py-1 text-[11px] font-medium text-[#52525B] sm:inline-block">
             PWA • MOBILE &amp; DESKTOP

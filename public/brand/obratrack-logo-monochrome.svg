@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" fill="none" role="img" aria-label="ObraTrack — Versão Monocromática">
+  <!-- Símbolo monocromático 1 cor (#18181B) -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="8.5" stroke="#18181B" stroke-width="3"/>
+  <path d="M16 30L32 16L48 30" stroke="#18181B" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M21 26V41H43V26" stroke="#18181B" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+  <rect x="16" y="47" width="12" height="4.5" rx="1" fill="#18181B"/>
+  <rect x="30" y="47" width="10" height="4.5" rx="1" fill="#18181B"/>
+  <rect x="42" y="47" width="6" height="4.5" rx="1" fill="#18181B" fill-opacity="0.3"/>
+
+  <!-- Wordmark monocromático -->
+  <text x="80" y="37" fill="#18181B" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.8">ObraTrack</text>
+  <text x="81" y="53" fill="#18181B" fill-opacity="0.7" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" font-weight="500" letter-spacing="1.4">GESTÃO TÉCNICA DE OBRA</text>
+</svg>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="./public/brand/obratrack-logo-horizontal.svg" alt="ObraTrack — Gestão Técnica de Obra" height="52" />
+</p>
+
 # ObraTrack — Gerenciador de Obra Residencial (PWA)
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)
@@ -97,6 +101,7 @@ Siga o passo a passo completo em [`docs/CONFIGURACAO_SUPABASE.md`](./docs/CONFIG
 
 ## Documentação Adicional
 
+- [Brandbook Oficial — Identidade Visual e Verbal (`docs/BRANDBOOK.md`)](./docs/BRANDBOOK.md)
 - [Diretrizes Visuais e Sistema de Design (`DESIGN.md`)](./DESIGN.md)
 - [Arquitetura e Decisões Técnicas (`docs/ARQUITETURA.md`)](./docs/ARQUITETURA.md)
 - [Guia de Configuração do Supabase e Deploy (`docs/CONFIGURACAO_SUPABASE.md`)](./docs/CONFIGURACAO_SUPABASE.md)

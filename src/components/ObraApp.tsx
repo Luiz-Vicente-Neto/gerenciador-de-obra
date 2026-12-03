@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
-  Compass,
   Layers,
   LayoutDashboard,
   Loader2,
@@ -15,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { AuthScreen } from "@/components/auth/AuthScreen";
+import { ObraTrackLogo, ObraTrackMark } from "@/components/brand/ObraTrackLogo";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 import { DiaryView } from "@/components/diary/DiaryView";
 import { ExpensesView } from "@/components/expenses/ExpensesView";
@@ -577,16 +577,10 @@ export function ObraApp() {
     <div className="min-h-dvh bg-[#F7F6F2] pb-20 text-[#18181B] lg:flex lg:pb-0">
       {/* Sidebar Desktop — Superfície Secundária (#EFECE6) */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-[#E4E2DD] lg:bg-[#EFECE6]">
-        <div className="flex items-center gap-3 border-b border-[#E4E2DD] px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#18181B] text-[#F7F6F2]">
-            <Compass className="h-5 w-5" strokeWidth={1.75} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold tracking-[-0.02em] text-[#18181B]">ObraTrack</p>
-            <p className="font-data truncate text-[10px] text-[#52525B] uppercase">
-              {sessionMode === "demo" ? "Demo Local" : "Supabase Cloud"}
-            </p>
-          </div>
+        <div className="border-b border-[#E4E2DD] px-5 py-4">
+          <ObraTrackLogo
+            subtitle={sessionMode === "demo" ? "Demo Local" : "Supabase Cloud"}
+          />
         </div>
 
         <div className="border-b border-[#E4E2DD] p-4">
@@ -649,9 +643,7 @@ export function ObraApp() {
       {/* Cabeçalho Mobile — Sólido sem backdrop-blur */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E4E2DD] bg-[#EFECE6] px-4 py-3 lg:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-[#F7F6F2]">
-            <Compass className="h-4 w-4" strokeWidth={1.75} />
-          </div>
+          <ObraTrackMark className="h-8 w-8" />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-[-0.02em] text-[#18181B]">
               {activeProject?.name ?? "ObraTrack"}
