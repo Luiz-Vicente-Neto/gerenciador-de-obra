@@ -74,6 +74,10 @@ export function DashboardView({
     1,
     ...activePhasesList.map((p) => Math.max(p.plannedBudget, p.spentAmount))
   );
+  const maxMonthTotal = Math.max(
+    1,
+    ...summary.monthlyCashflow.map((m) => m.totalAmount)
+  );
 
   const isBudgetExceeded = summary.remainingBudget < 0;
   const overBudgetPhases = summary.phaseBreakdown.filter((p) => p.isOverBudget);
@@ -413,6 +417,92 @@ export function DashboardView({
           </div>
         </section>
       </div>
+
+      {/* Projeção de Fluxo de Caixa Mensal (Pago vs. A Vencer mês a mês) */}
+      {summary.monthlyCashflow.length > 0 && (
+        <section className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E2DD] px-5 py-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-[#18181B]">Fluxo de Caixa Mensal</h2>
+              <p className="text-xs text-[#52525B]">
+                Histórico desembolsado e projeção de parcelas a vencer mês a mês
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-[#52525B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
+                Pago
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#D97706]" />
+                A vencer
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="font-data border-b border-[#E4E2DD] bg-[#F7F6F2] text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                  <th className="px-5 py-2.5">Mês</th>
+                  <th className="px-4 py-2.5">Distribuição</th>
+                  <th className="px-4 py-2.5 text-right">Pago</th>
+                  <th className="px-4 py-2.5 text-right">A Vencer</th>
+                  <th className="px-5 py-2.5 text-right">Total do Mês</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DD]">
+                {summary.monthlyCashflow.map((month) => {
+                  const paidWidth = Math.round((month.paidAmount / maxMonthTotal) * 100);
+                  const pendingWidth = Math.round((month.pendingAmount / maxMonthTotal) * 100);
+                  return (
+                    <tr
+                      key={month.monthKey}
+                      className={month.isCurrentMonth ? "bg-[#FFF7ED]/60" : "hover:bg-[#F7F6F2]/60"}
+                    >
+                      <td className="font-data whitespace-nowrap px-5 py-2.5">
+                        <span className="font-semibold text-[#18181B] uppercase">
+                          {month.label}
+                        </span>
+                        {month.isCurrentMonth && (
+                          <span className="ml-2 text-[10px] font-semibold text-[#EA580C] uppercase">
+                            · Atual
+                          </span>
+                        )}
+                      </td>
+                      <td className="w-1/3 px-4 py-2.5">
+                        <div className="flex h-2.5 w-full overflow-hidden rounded-[2px] bg-[#EFECE6]">
+                          {paidWidth > 0 && (
+                            <div
+                              className="h-full bg-[#15803D]"
+                              style={{ width: `${paidWidth}%` }}
+                            />
+                          )}
+                          {pendingWidth > 0 && (
+                            <div
+                              className="h-full bg-[#D97706]"
+                              style={{ width: `${pendingWidth}%` }}
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td className="font-data whitespace-nowrap px-4 py-2.5 text-right text-[#15803D]">
+                        {formatCurrency(month.paidAmount)}
+                      </td>
+                      <td className="font-data whitespace-nowrap px-4 py-2.5 text-right text-[#B45309]">
+                        {formatCurrency(month.pendingAmount)}
+                      </td>
+                      <td className="font-data whitespace-nowrap px-5 py-2.5 text-right font-bold text-[#18181B]">
+                        {formatCurrency(month.totalAmount)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Tabela técnica de Próximos Vencimentos */}
       <section className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">

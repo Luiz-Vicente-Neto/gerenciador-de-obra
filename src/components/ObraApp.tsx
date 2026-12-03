@@ -53,6 +53,7 @@ import type {
   Project,
   ProjectMember,
   Supplier,
+  UpdateExpenseInput,
   UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
@@ -87,6 +88,7 @@ export function ObraApp() {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [expensePrefill, setExpensePrefill] = useState<ExpensePrefill | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
 
   const repository: ObraRepository | null = useMemo(() => {
@@ -385,11 +387,19 @@ export function ObraApp() {
   }
 
   function handleOpenNewExpenseBlank() {
+    setEditingExpense(null);
     setExpensePrefill(null);
     setQuickExpenseOpen(true);
   }
 
+  function handleOpenEditExpense(expense: Expense) {
+    setExpensePrefill(null);
+    setEditingExpense(expense);
+    setQuickExpenseOpen(true);
+  }
+
   function handleConvertMaterialToExpense(material: MaterialItem) {
+    setEditingExpense(null);
     const chosen = getSelectedOrBestQuote(material);
     const total = getMaterialEffectiveTotal(material);
     setExpensePrefill({
@@ -450,6 +460,16 @@ export function ObraApp() {
     if (!repository) return;
     await repository.removeProjectMember(memberId, status);
     setMembers((prev) => prev.filter((m) => !(m.id === memberId && m.status === status)));
+  }
+
+  async function handleUpdateExpense(expenseId: string, input: UpdateExpenseInput) {
+    if (!repository) return;
+    const updated = await repository.updateExpense(expenseId, input);
+    setExpenses((prev) =>
+      prev
+        .map((e) => (e.id === updated.id ? updated : e))
+        .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate))
+    );
   }
 
   async function handleDeleteExpense(expenseId: string) {
@@ -735,6 +755,7 @@ export function ObraApp() {
                 expenses={expenses}
                 phases={phases}
                 onOpenNewExpense={handleOpenNewExpenseBlank}
+                onEditExpense={handleOpenEditExpense}
                 onDeleteExpense={handleDeleteExpense}
                 onToggleInstallment={handleToggleInstallment}
                 onResolveReceiptUrl={(path) =>
@@ -840,11 +861,14 @@ export function ObraApp() {
         onClose={() => {
           setQuickExpenseOpen(false);
           setExpensePrefill(null);
+          setEditingExpense(null);
         }}
         phases={phases}
         suppliers={suppliers}
         prefill={expensePrefill}
+        editingExpense={editingExpense}
         onSubmit={handleCreateExpense}
+        onUpdate={handleUpdateExpense}
       />
 
       <CreateProjectModal

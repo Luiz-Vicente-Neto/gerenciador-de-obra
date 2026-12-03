@@ -18,11 +18,11 @@ Aplicativo **PWA (Progressive Web App)** desenvolvido para gerenciar construçõ
   - Indicadores em tempo real: **Orçamento Total**, **Total Pago**, **A Pagar (Comprometido)** e **Saldo Disponível**.
   - Comparativo visual entre **% do orçamento consumido** e **% de avanço físico** da obra.
   - Gráficos interativos (*Previsto vs. Realizado por Fase* e *Distribuição por Categoria*).
-  - Painel de **Próximos Vencimentos** para acompanhar parcelas e pagamentos pendentes.
-- **Lançamento Rápido de Gastos (`+ Novo Gasto`)**
-  - Botão flutuante acessível de qualquer tela no celular.
-  - Suporte a pagamento à vista (**Pago**), **Pendente** ou **Parcelado** (geração automática de parcelas com ajuste de centavos na última parcela).
-  - Anexo de **nota fiscal / recibo** (câmera do celular, imagem ou PDF) com visualização em modal.
+  - Projeção de **Fluxo de Caixa Mensal** (pago vs. a vencer mês a mês) e painel de **Próximos Vencimentos**.
+- **Lançamento, Edição e Comprovantes**
+  - Criação e **edição completa de lançamentos** com recálculo proporcional de parcelas e substituição/remoção de comprovantes.
+  - Suporte a pagamento à vista (**Pago**), **Pendente** ou **Parcelado** (ajuste de centavos na última parcela).
+  - **Compressão automática de fotos no navegador** antes do upload (câmera do celular, imagem ou PDF) com visualização em modal.
 - **Extrato Financeiro & Exportação**
   - Busca por texto e filtros combinados por **Fase**, **Categoria** e **Status**.
   - Baixa rápida de parcelas com 1 clique.

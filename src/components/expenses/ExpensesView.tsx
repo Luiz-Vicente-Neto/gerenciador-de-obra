@@ -9,6 +9,7 @@ import {
   Download,
   FileText,
   Filter,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -29,6 +30,7 @@ interface ExpensesViewProps {
   expenses: Expense[];
   phases: Phase[];
   onOpenNewExpense: () => void;
+  onEditExpense: (expense: Expense) => void;
   onDeleteExpense: (expenseId: string) => Promise<void>;
   onToggleInstallment: (
     expenseId: string,
@@ -43,6 +45,7 @@ export function ExpensesView({
   expenses,
   phases,
   onOpenNewExpense,
+  onEditExpense,
   onDeleteExpense,
   onToggleInstallment,
   onResolveReceiptUrl,
@@ -349,6 +352,15 @@ export function ExpensesView({
                               ) : (
                                 <ChevronDown className="h-3 w-3" strokeWidth={1.75} />
                               )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onEditExpense(expense)}
+                              aria-label={`Editar ${expense.description}`}
+                              className="rounded-md p-1.5 text-[#52525B] transition hover:bg-[#EFECE6] hover:text-[#18181B]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                             </button>
 
                             <button
