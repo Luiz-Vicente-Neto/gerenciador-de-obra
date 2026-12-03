@@ -1,20 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  BookOpen,
-  Layers,
-  LayoutDashboard,
-  Loader2,
-  LogOut,
-  Package,
-  Plus,
-  ReceiptText,
-  Settings,
-  Users,
-} from "lucide-react";
+import { Loader2, LogOut, Plus } from "lucide-react";
 import { AuthScreen } from "@/components/auth/AuthScreen";
-import { ObraTrackLogo, ObraTrackMark } from "@/components/brand/ObraTrackLogo";
+import { ObraTrackMark } from "@/components/brand/ObraTrackLogo";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 import { DiaryView } from "@/components/diary/DiaryView";
 import { ExpensesView } from "@/components/expenses/ExpensesView";
@@ -90,6 +79,7 @@ export function ObraApp() {
   const [expensePrefill, setExpensePrefill] = useState<ExpensePrefill | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const repository: ObraRepository | null = useMemo(() => {
     if (sessionMode === "demo") return new LocalObraRepository();
@@ -498,9 +488,9 @@ export function ObraApp() {
   if (sessionMode === "checking") {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#F7F6F2]">
-        <div className="font-data flex items-center gap-2.5 text-xs font-medium text-[#52525B]">
+        <div className="flex items-center gap-2.5 text-[15px] text-[#57534E]">
           <Loader2 className="h-4 w-4 animate-spin text-[#EA580C]" strokeWidth={1.75} />
-          CARREGANDO OBRATRACK...
+          Abrindo o ObraTrack…
         </div>
       </div>
     );
@@ -515,195 +505,116 @@ export function ObraApp() {
     );
   }
 
-  const navItems: Array<{
-    id: AppTab;
-    label: string;
-    mobileLabel: string;
-    icon: typeof LayoutDashboard;
-    showInMobileBar: boolean;
-  }> = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      mobileLabel: "Início",
-      icon: LayoutDashboard,
-      showInMobileBar: true,
-    },
-    {
-      id: "expenses",
-      label: "Financeiro",
-      mobileLabel: "Gastos",
-      icon: ReceiptText,
-      showInMobileBar: true,
-    },
-    {
-      id: "phases",
-      label: "Fases da Obra",
-      mobileLabel: "Fases",
-      icon: Layers,
-      showInMobileBar: true,
-    },
-    {
-      id: "materials",
-      label: "Materiais",
-      mobileLabel: "Materiais",
-      icon: Package,
-      showInMobileBar: true,
-    },
-    {
-      id: "diary",
-      label: "Diário de Obra",
-      mobileLabel: "Diário",
-      icon: BookOpen,
-      showInMobileBar: true,
-    },
-    {
-      id: "suppliers",
-      label: "Fornecedores",
-      mobileLabel: "Contatos",
-      icon: Users,
-      showInMobileBar: false,
-    },
-    {
-      id: "settings",
-      label: "Configurações",
-      mobileLabel: "Config.",
-      icon: Settings,
-      showInMobileBar: false,
-    },
+  const navItems: Array<{ id: AppTab; label: string; inMobileBar: boolean }> = [
+    { id: "dashboard", label: "Início", inMobileBar: true },
+    { id: "expenses", label: "Gastos", inMobileBar: true },
+    { id: "phases", label: "Etapas", inMobileBar: false },
+    { id: "materials", label: "Compras", inMobileBar: false },
+    { id: "diary", label: "Diário", inMobileBar: true },
+    { id: "suppliers", label: "Pessoas", inMobileBar: false },
+    { id: "settings", label: "Ajustes", inMobileBar: false },
   ];
+  const barItems = navItems.filter((item) => item.inMobileBar);
+  const moreItems = navItems.filter((item) => !item.inMobileBar);
+  const moreIsActive = moreOpen || moreItems.some((item) => item.id === activeTab);
+
+  function goToTab(tab: AppTab) {
+    setActiveTab(tab);
+    setMoreOpen(false);
+  }
+
+  const barLinkClass = (active: boolean) =>
+    `flex min-h-12 items-center justify-center text-[13px] ${
+      active
+        ? "font-semibold text-[#1C1B19] shadow-[inset_0_2px_0_#1C1B19]"
+        : "font-medium text-[#57534E]"
+    }`;
 
   return (
-    <div className="min-h-dvh bg-[#F7F6F2] pb-20 text-[#18181B] lg:flex lg:pb-0">
-      {/* Sidebar Desktop — Superfície Secundária (#EFECE6) */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-[#E4E2DD] lg:bg-[#EFECE6]">
-        <div className="border-b border-[#E4E2DD] px-5 py-4">
-          <ObraTrackLogo
-            subtitle={sessionMode === "demo" ? "Demo Local" : "Supabase Cloud"}
-          />
+    <div className="min-h-dvh bg-[#F7F6F2] pb-24 text-[#1C1B19] lg:flex lg:pb-0">
+      {/* Menu lateral (desktop) */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:gap-9 lg:overflow-y-auto lg:border-r lg:border-[#DEDAD0] lg:px-7 lg:py-9">
+        <div className="flex items-center gap-2.5">
+          <ObraTrackMark className="h-[30px] w-[30px]" />
+          <span className="font-display text-lg font-semibold">ObraTrack</span>
         </div>
 
-        <div className="border-b border-[#E4E2DD] p-4">
-          <button
-            type="button"
-            disabled={!activeProject}
-            onClick={handleOpenNewExpenseBlank}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C] disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
-            Novo Lançamento
-          </button>
-        </div>
+        {activeProject && (
+          <div className="flex flex-col gap-1">
+            <span className="text-[13px] text-[#57534E]">Você está em</span>
+            <span className="text-[15px] leading-snug font-semibold">{activeProject.name}</span>
+            {activeProject.address && (
+              <span className="text-[13px] text-[#57534E]">{activeProject.address}</span>
+            )}
+          </div>
+        )}
 
-        <nav className="flex-1 space-y-0.5 px-3 py-3">
+        <nav aria-label="Seções da obra" className="-mx-3 flex flex-col gap-0.5">
           {navItems.map((item) => {
-            const Icon = item.icon;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-[#EA580C]/35 ${
+                onClick={() => goToTab(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-left text-[15px] outline-none transition focus-visible:ring-2 focus-visible:ring-[#C2410C]/50 ${
                   active
-                    ? "border-[#E4E2DD] bg-white font-semibold text-[#18181B]"
-                    : "border-transparent text-[#52525B] hover:bg-[#E4E2DD]/50 hover:text-[#18181B]"
+                    ? "bg-[#1C1B19] font-semibold text-[#F7F6F2]"
+                    : "font-medium text-[#1C1B19] hover:bg-[#E2DED3]/70"
                 }`}
               >
-                <Icon
-                  className={`h-4 w-4 ${active ? "text-[#EA580C]" : "text-[#52525B]"}`}
-                  strokeWidth={1.75}
-                />
                 {item.label}
               </button>
             );
           })}
         </nav>
 
-        <div className="border-t border-[#E4E2DD] px-4 py-3.5">
-          <div className="mb-3">
-            <p className="truncate text-xs font-medium text-[#18181B]">
-              {userEmail ?? "Usuário conectado"}
-            </p>
-            <p className="font-data mt-0.5 text-[10px] font-medium text-[#52525B] uppercase">
-              {sessionMode === "supabase" ? "Nuvem Supabase" : "Ambiente Demo"}
+        <button
+          type="button"
+          disabled={!activeProject}
+          onClick={handleOpenNewExpenseBlank}
+          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#C2410C] px-3.5 text-[15px] font-semibold text-white transition hover:bg-[#9A3412] disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Lançar gasto
+        </button>
+
+        <div className="mt-auto flex flex-col gap-2 border-t border-[#DEDAD0] pt-4">
+          <div>
+            <p className="truncate text-[13px] font-medium">{userEmail ?? "Sessão ativa"}</p>
+            <p className="text-[13px] text-[#57534E]">
+              {sessionMode === "supabase" ? "Dados salvos na nuvem" : "Modo demonstração"}
             </p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-[#D6D3CD] bg-white px-3 py-1.5 text-xs font-medium text-[#52525B] transition hover:text-[#18181B]"
+            className="inline-flex items-center gap-2 self-start text-[13px] font-semibold text-[#1C1B19] underline decoration-[#1C1B19]/30 underline-offset-2 hover:decoration-[#1C1B19]"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Encerrar sessão
+            Sair
           </button>
         </div>
       </aside>
 
-      {/* Cabeçalho Mobile — Sólido sem backdrop-blur */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E4E2DD] bg-[#EFECE6] px-4 py-3 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <ObraTrackMark className="h-8 w-8" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-[-0.02em] text-[#18181B]">
-              {activeProject?.name ?? "ObraTrack"}
-            </p>
-            <p className="font-data text-[10px] text-[#52525B] uppercase">
-              {sessionMode === "demo" ? "Modo Demo" : "Supabase"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          {activeProject && (
-            <button
-              type="button"
-              onClick={handleOpenNewExpenseBlank}
-              className="mr-1 inline-flex items-center gap-1 rounded-md bg-[#EA580C] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#C2410C]"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-              Lançar
-            </button>
+      {/* Cabeçalho do celular */}
+      <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-[#DEDAD0] bg-[#F7F6F2] px-5 py-3 lg:hidden">
+        <ObraTrackMark className="h-7 w-7" />
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold">
+            {activeProject?.name ?? "ObraTrack"}
+          </p>
+          {sessionMode === "demo" && (
+            <p className="text-xs text-[#57534E]">Modo demonstração</p>
           )}
-          <button
-            type="button"
-            onClick={() => setActiveTab("suppliers")}
-            aria-label="Fornecedores e contatos"
-            className={`rounded-md border p-1.5 ${
-              activeTab === "suppliers"
-                ? "border-[#E4E2DD] bg-white text-[#EA580C]"
-                : "border-transparent text-[#52525B] hover:bg-white/60"
-            }`}
-          >
-            <Users className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("settings")}
-            aria-label="Configurações da obra"
-            className={`rounded-md border p-1.5 ${
-              activeTab === "settings"
-                ? "border-[#E4E2DD] bg-white text-[#EA580C]"
-                : "border-transparent text-[#52525B] hover:bg-white/60"
-            }`}
-          >
-            <Settings className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Sair"
-            className="rounded-md p-1.5 text-[#52525B] hover:bg-white/60"
-          >
-            <LogOut className="h-4 w-4" strokeWidth={1.75} />
-          </button>
         </div>
       </header>
 
-      {/* Conteúdo Principal */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-7">
+      {/* Conteúdo principal */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 lg:ml-64 lg:px-14 lg:py-11">
         {errorBanner && (
-          <div className="mb-5 rounded-md border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
+          <div className="mb-5 rounded-md border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]">
             {errorBanner}
           </div>
         )}
@@ -713,18 +624,19 @@ export function ObraApp() {
             <Loader2 className="h-5 w-5 animate-spin text-[#EA580C]" strokeWidth={1.75} />
           </div>
         ) : !activeProject || !financialSummary ? (
-          <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white p-10 text-center">
-            <h2 className="text-base font-semibold text-[#18181B]">Nenhuma obra cadastrada</h2>
-            <p className="mt-1 text-xs text-[#52525B]">
-              Cadastre a primeira obra para iniciar o controle financeiro e de etapas.
+          <div className="flex max-w-xl flex-col items-start gap-3 py-10">
+            <h1 className="text-[30px] leading-tight font-semibold">Qual obra vamos acompanhar?</h1>
+            <p className="text-[15px] text-[#3F3C37]">
+              Cadastre a obra com o orçamento total e as datas. As dez etapas de uma casa já vêm
+              prontas, e você ajusta depois.
             </p>
             <button
               type="button"
               onClick={() => setNewProjectOpen(true)}
-              className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
+              className="mt-2 inline-flex min-h-[46px] items-center gap-2 rounded-md bg-[#C2410C] px-4 text-[15px] font-semibold text-white hover:bg-[#9A3412]"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Cadastrar Obra
+              Cadastrar obra
             </button>
           </div>
         ) : (
@@ -733,11 +645,17 @@ export function ObraApp() {
               <DashboardView
                 project={activeProject}
                 summary={financialSummary}
+                dailyLogs={dailyLogs}
+                materials={materials}
                 onMarkInstallmentPaid={(expId, instId) =>
                   handleToggleInstallment(expId, instId, true)
                 }
-                onNavigateTab={(tab) => setActiveTab(tab)}
+                onToggleIssue={handleToggleDailyLogIssue}
+                onNavigateTab={(tab) => goToTab(tab)}
                 onOpenNewExpense={handleOpenNewExpenseBlank}
+                onResolvePhotoUrl={(path) =>
+                  repository ? repository.getPhotoUrl(path) : Promise.resolve(null)
+                }
               />
             )}
 
@@ -824,27 +742,88 @@ export function ObraApp() {
         )}
       </main>
 
-      {/* Barra de navegação inferior Mobile — Sólida sem FAB sobrepondo conteúdo */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#E4E2DD] bg-[#EFECE6] px-1 py-1.5 lg:hidden">
-        {navItems
-          .filter((item) => item.showInMobileBar)
-          .map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
+      {/* Menu "Mais" do celular */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-30 lg:hidden">
+          <button
+            type="button"
+            aria-label="Fechar menu"
+            onClick={() => setMoreOpen(false)}
+            className="absolute inset-0 h-full w-full cursor-default bg-[#1C1B19]/40"
+          />
+          <div className="absolute inset-x-0 bottom-[73px] flex flex-col border-t border-[#DEDAD0] bg-[#F7F6F2] px-5 pt-2 pb-3">
+            {moreItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-md py-1 text-[10px] font-semibold ${
-                  active ? "bg-white text-[#EA580C]" : "text-[#52525B]"
+                onClick={() => goToTab(item.id)}
+                aria-current={activeTab === item.id ? "page" : undefined}
+                className={`flex min-h-12 items-center border-b border-[#DEDAD0] text-left text-[15px] ${
+                  activeTab === item.id ? "font-semibold" : "font-medium"
                 }`}
               >
-                <Icon className="h-4 w-4" strokeWidth={1.75} />
-                {item.mobileLabel}
+                {item.label}
               </button>
-            );
-          })}
+            ))}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex min-h-12 items-center gap-2 text-left text-[15px] font-medium text-[#57534E]"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              Sair
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Barra inferior do celular: lançar gasto fica no centro, ao alcance do polegar */}
+      <nav
+        aria-label="Navegação principal"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center border-t border-[#DEDAD0] bg-[#F7F6F2] px-2 pt-2 pb-3 lg:hidden"
+      >
+        {barItems.slice(0, 2).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => goToTab(item.id)}
+            aria-current={activeTab === item.id && !moreOpen ? "page" : undefined}
+            className={barLinkClass(activeTab === item.id && !moreOpen)}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={!activeProject}
+          onClick={() => {
+            setMoreOpen(false);
+            handleOpenNewExpenseBlank();
+          }}
+          className="mx-0.5 flex min-h-12 items-center justify-center gap-1 rounded-md bg-[#C2410C] text-[13px] font-semibold text-white disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+          Lançar
+        </button>
+        {barItems.slice(2).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => goToTab(item.id)}
+            aria-current={activeTab === item.id && !moreOpen ? "page" : undefined}
+            className={barLinkClass(activeTab === item.id && !moreOpen)}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          aria-expanded={moreOpen}
+          className={barLinkClass(moreIsActive)}
+        >
+          Mais
+        </button>
       </nav>
 
       {/* Modais globais */}
@@ -859,6 +838,7 @@ export function ObraApp() {
         suppliers={suppliers}
         prefill={expensePrefill}
         editingExpense={editingExpense}
+        phaseBreakdown={financialSummary?.phaseBreakdown}
         onSubmit={handleCreateExpense}
         onUpdate={handleUpdateExpense}
       />

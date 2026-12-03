@@ -211,7 +211,7 @@ export function SettingsView({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               Salvar alterações
@@ -258,7 +258,7 @@ export function SettingsView({
                       <span className="truncate">{item.name}</span>
                     </span>
                     {active && (
-                      <span className="font-data shrink-0 text-[10px] font-semibold text-[#EA580C] uppercase">
+                      <span className="font-data shrink-0 text-[10px] font-semibold text-[#EA580C]">
                         Ativa
                       </span>
                     )}
@@ -274,7 +274,7 @@ export function SettingsView({
               {mode === "demo" ? (
                 <Badge variant="warning">Modo Demo</Badge>
               ) : (
-                <span className="font-data text-[11px] font-semibold text-[#15803D] uppercase">
+                <span className="font-data text-[11px] font-semibold text-[#15803D]">
                   Supabase Cloud
                 </span>
               )}
@@ -322,7 +322,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <span className="font-data inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B] uppercase">
+          <span className="font-data inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B]">
             <Shield className="h-3 w-3" strokeWidth={1.75} />
             RLS Ativo
           </span>
@@ -401,7 +401,7 @@ export function SettingsView({
 
                 <div className="flex items-center gap-2">
                   {isOwner ? (
-                    <span className="font-data text-[11px] font-semibold text-[#EA580C] uppercase">
+                    <span className="font-data text-[11px] font-semibold text-[#EA580C]">
                       {MEMBER_ROLE_LABELS.owner}
                     </span>
                   ) : (

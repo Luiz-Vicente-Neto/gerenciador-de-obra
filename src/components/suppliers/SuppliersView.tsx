@@ -202,7 +202,7 @@ export function SuppliersView({
                   onClick={() => setCategoryFilter(option.id)}
                   className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
                     categoryFilter === option.id
-                      ? "border-[#EA580C] bg-[#EA580C] text-white"
+                      ? "border-[#EA580C] bg-[#C2410C] text-white"
                       : "border-[#E4E2DD] bg-[#F7F6F2] text-[#52525B] hover:text-[#18181B]"
                   }`}
                 >
@@ -224,7 +224,7 @@ export function SuppliersView({
         ) : (
           <div className="max-h-[68vh] overflow-auto">
             <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold text-[#52525B]">
                 <tr>
                   <th className="px-4 py-2.5">Parceiro / Tipo</th>
                   <th className="px-4 py-2.5">Chave PIX</th>
@@ -435,7 +435,7 @@ export function SuppliersView({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               {editingSupplier ? "Salvar alterações" : "Salvar contato"}

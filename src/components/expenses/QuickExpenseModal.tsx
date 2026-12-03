@@ -8,6 +8,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from "@/lib/domain/templates";
 import { formatFileSize } from "@/lib/media/compressImage";
+import { formatMoney } from "@/lib/domain/overview";
 import { formatCurrency, getTodayISO } from "@/lib/utils";
 import type {
   CreateExpenseInput,
@@ -15,6 +16,7 @@ import type {
   ExpenseCategory,
   PaymentMethod,
   Phase,
+  PhaseFinancialSummary,
   Supplier,
   UpdateExpenseInput,
 } from "@/types/obra";
@@ -36,6 +38,8 @@ interface QuickExpenseModalProps {
   suppliers?: Supplier[];
   prefill?: ExpensePrefill | null;
   editingExpense?: Expense | null;
+  /** Gasto por etapa, para avisar antes de salvar quando o lançamento estoura a folga. */
+  phaseBreakdown?: PhaseFinancialSummary[];
   onSubmit: (input: CreateExpenseInput, sourceMaterialId?: string) => Promise<void>;
   onUpdate?: (expenseId: string, input: UpdateExpenseInput) => Promise<void>;
 }
@@ -47,6 +51,7 @@ export function QuickExpenseModal({
   suppliers = [],
   prefill = null,
   editingExpense = null,
+  phaseBreakdown,
   onSubmit,
   onUpdate,
 }: QuickExpenseModalProps) {
@@ -146,7 +151,7 @@ export function QuickExpenseModal({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!description.trim()) {
-      setError("Informe uma descrição para o lançamento.");
+      setError("Diga com o que foi o gasto.");
       return;
     }
     if (Number.isNaN(numericTotal) || numericTotal <= 0) {
@@ -193,98 +198,151 @@ export function QuickExpenseModal({
       resetForm();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao salvar lançamento.");
+      setError(err instanceof Error ? err.message : "Não deu para guardar o gasto. Tente de novo.");
     } finally {
       setSaving(false);
     }
   }
 
+  // Etapas em andamento viram atalhos; as demais ficam no seletor.
+  const activePhases = phases.filter((phase) => phase.status === "em_andamento");
+  const otherPhases = phases.filter((phase) => phase.status !== "em_andamento");
+  const phaseIsShortcut = activePhases.some((phase) => phase.id === phaseId);
+
+  // Aviso antes de salvar: este gasto cabe na folga da etapa?
+  const selectedPhaseSummary = phaseBreakdown?.find((item) => item.phaseId === phaseId);
+  let budgetWarning: string | null = null;
+  if (
+    !isEditing &&
+    selectedPhaseSummary &&
+    selectedPhaseSummary.plannedBudget > 0 &&
+    !Number.isNaN(numericTotal) &&
+    numericTotal > 0
+  ) {
+    const slack = selectedPhaseSummary.plannedBudget - selectedPhaseSummary.spentAmount;
+    if (slack <= 0) {
+      budgetWarning = `${selectedPhaseSummary.phaseName} já passou do previsto. Este gasto aumenta o estouro em ${formatMoney(numericTotal)}.`;
+    } else if (numericTotal > slack) {
+      budgetWarning = `${selectedPhaseSummary.phaseName} tem ${formatMoney(slack)} de folga. Este gasto passa ${formatMoney(numericTotal - slack)} do previsto.`;
+    }
+  }
+
+  const labelClass = "block text-sm text-[#57534E]";
+  const inputClass =
+    "mt-1.5 min-h-12 w-full rounded-md border border-[#BDB8AC] bg-white px-3.5 text-base text-[#1C1B19] outline-none focus:border-[#1C1B19] focus:ring-2 focus:ring-[#C2410C]/30";
+  const chipClass = (selected: boolean) =>
+    `min-h-11 rounded-md border px-3.5 text-[15px] transition ${
+      selected
+        ? "border-[#1C1B19] bg-[#1C1B19] font-semibold text-[#F7F6F2]"
+        : "border-[#BDB8AC] font-medium text-[#1C1B19] hover:border-[#1C1B19]"
+    }`;
+
+  const hasValidTotal = !Number.isNaN(numericTotal) && numericTotal > 0;
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? "Editar Lançamento Financeiro" : "Novo Lançamento Financeiro"}
+      title={isEditing ? "Editar gasto" : "Novo gasto"}
       description={
         isEditing
-          ? "Atualize dados, etapa, valor ou anexe/substitua o comprovante fiscal."
-          : "Registre material, mão de obra, parcelamento e comprovante fiscal."
+          ? "Corrija o valor, a etapa ou troque a foto da nota."
+          : "Comece pelo valor. O resto dá para completar depois."
       }
-      maxWidthClassName="max-w-2xl"
+      maxWidthClassName="max-w-xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-[#52525B]">Descrição *</label>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6 text-[15px] text-[#1C1B19]">
+        <div>
+          <label htmlFor="gasto-valor" className={labelClass}>
+            Quanto foi?
+          </label>
+          <div className="mt-1 flex items-baseline gap-2 border-b-2 border-[#1C1B19] pb-1.5 focus-within:border-[#C2410C]">
+            <span className="font-display text-2xl font-medium text-[#57534E]">R$</span>
             <input
-              type="text"
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ex.: Cimento CP-II (40 sacos) ou Medição pedreiro"
-              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
-            />
-          </div>
-
-          <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-[#52525B]">Valor total (R$) *</label>
-            <input
+              id="gasto-valor"
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0.01"
               required
+              autoFocus={!isEditing}
               value={totalAmount}
               onChange={(e) => setTotalAmount(e.target.value)}
               placeholder="0,00"
-              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm font-semibold text-[#18181B] outline-none focus:border-[#EA580C]"
+              className="font-display w-full min-w-0 flex-1 bg-transparent text-[40px] leading-tight font-semibold text-[#1C1B19] outline-none [appearance:textfield] placeholder:text-[#BDB8AC] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-[#52525B]">Etapa da obra</label>
-            <select
-              value={phaseId}
-              onChange={(e) => setPhaseId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
-            >
-              <option value="">Geral da obra</option>
-              {phases.map((phase) => (
-                <option key={phase.id} value={phase.id}>
-                  {String(phase.sortOrder).padStart(2, "0")}. {phase.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-[#52525B]">Categoria *</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
-            >
-              {Object.entries(EXPENSE_CATEGORY_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div>
+          <label htmlFor="gasto-descricao" className={labelClass}>
+            Com o quê?
+          </label>
+          <input
+            id="gasto-descricao"
+            type="text"
+            required
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Ex.: 40 sacos de cimento ou medição do pedreiro"
+            className={inputClass}
+          />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-5">
-            <label className="block text-xs font-medium text-[#52525B]">
-              Fornecedor / Profissional
+        <fieldset className="flex flex-col gap-2">
+          <legend className={`${labelClass} mb-2`}>
+            Em qual etapa?
+            {activePhases.length > 0 && " As que estão em andamento vêm primeiro."}
+          </legend>
+          {activePhases.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {activePhases.map((phase) => (
+                <button
+                  key={phase.id}
+                  type="button"
+                  aria-pressed={phaseId === phase.id}
+                  onClick={() => setPhaseId(phase.id)}
+                  className={chipClass(phaseId === phase.id)}
+                >
+                  {phase.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <select
+            aria-label={activePhases.length > 0 ? "Outra etapa" : "Etapa da obra"}
+            value={phaseIsShortcut ? "__atalho" : phaseId}
+            onChange={(e) => setPhaseId(e.target.value === "__atalho" ? phaseId : e.target.value)}
+            className={`${inputClass} mt-0 ${phaseIsShortcut ? "text-[#57534E]" : ""}`}
+          >
+            {phaseIsShortcut && <option value="__atalho">Outra etapa…</option>}
+            <option value="">Geral da obra, sem etapa</option>
+            {otherPhases.map((phase) => (
+              <option key={phase.id} value={phase.id}>
+                {phase.sortOrder}. {phase.name}
+              </option>
+            ))}
+          </select>
+          {budgetWarning && (
+            <p role="status" className="text-sm font-medium text-[#B91C1C]">
+              {budgetWarning}
+            </p>
+          )}
+        </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="gasto-quem" className={labelClass}>
+              Para quem?
             </label>
             <input
+              id="gasto-quem"
               type="text"
               list="obratrack-suppliers-list"
               value={supplierName}
               onChange={(e) => setSupplierName(e.target.value)}
-              placeholder="Depósito, loja ou prestador"
-              className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
+              placeholder="Loja, depósito ou profissional"
+              className={inputClass}
             />
             {suppliers.length > 0 && (
               <datalist id="obratrack-suppliers-list">
@@ -295,25 +353,17 @@ export function QuickExpenseModal({
             )}
           </div>
 
-          <div className="sm:col-span-3">
-            <label className="block text-xs font-medium text-[#52525B]">Data *</label>
-            <input
-              type="date"
-              required
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-              className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] px-2.5 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
-            />
-          </div>
-
-          <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-[#52525B]">Forma de pagamento</label>
+          <div>
+            <label htmlFor="gasto-categoria" className={labelClass}>
+              Que tipo de gasto?
+            </label>
             <select
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              className="mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
+              id="gasto-categoria"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+              className={inputClass}
             >
-              {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+              {Object.entries(EXPENSE_CATEGORY_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -323,24 +373,27 @@ export function QuickExpenseModal({
         </div>
 
         {!isEditing ? (
-          <div>
-            <span className="block text-xs font-medium text-[#52525B]">Condição de pagamento</span>
-            <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-1 text-xs font-semibold">
+          <fieldset className="flex flex-col gap-3">
+            <legend className={`${labelClass} mb-2`}>Como fica o pagamento?</legend>
+            <div className="grid grid-cols-3 overflow-hidden rounded-md border border-[#1C1B19]">
               {(
                 [
-                  { id: "pago", label: "Pago à vista" },
-                  { id: "pendente", label: "A pagar" },
-                  { id: "parcelado", label: "Parcelado" },
+                  { id: "pago", label: "Já paguei" },
+                  { id: "pendente", label: "Vou pagar" },
+                  { id: "parcelado", label: "Parcelei" },
                 ] as const
-              ).map((option) => (
+              ).map((option, index) => (
                 <button
                   key={option.id}
                   type="button"
+                  aria-pressed={paymentMode === option.id}
                   onClick={() => setPaymentMode(option.id)}
-                  className={`rounded py-1.5 transition ${
+                  className={`min-h-[46px] text-[15px] transition ${
+                    index > 0 ? "border-l border-[#1C1B19]" : ""
+                  } ${
                     paymentMode === option.id
-                      ? "border border-[#E4E2DD] bg-white text-[#EA580C]"
-                      : "text-[#52525B] hover:text-[#18181B]"
+                      ? "bg-[#1C1B19] font-semibold text-[#F7F6F2]"
+                      : "font-medium text-[#1C1B19] hover:bg-[#E2DED3]/60"
                   }`}
                 >
                   {option.label}
@@ -348,172 +401,249 @@ export function QuickExpenseModal({
               ))}
             </div>
 
-            {paymentMode === "pendente" && (
-              <div className="mt-2.5 rounded-md border border-[#FDE68A] bg-[#FEF3C7] p-3">
-                <label className="block text-xs font-medium text-[#B45309]">
-                  Data de vencimento *
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="gasto-forma" className={labelClass}>
+                  Forma de pagamento
+                </label>
+                <select
+                  id="gasto-forma"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                  className={inputClass}
+                >
+                  {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="gasto-data" className={labelClass}>
+                  {paymentMode === "pago" ? "Paguei em" : "Data da compra"}
                 </label>
                 <input
+                  id="gasto-data"
                   type="date"
                   required
-                  value={firstDueDate}
-                  onChange={(e) => setFirstDueDate(e.target.value)}
-                  className="font-data mt-1 w-full rounded-md border border-[#FDE68A] bg-white px-3 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C] sm:max-w-xs"
+                  value={expenseDate}
+                  onChange={(e) => setExpenseDate(e.target.value)}
+                  className={inputClass}
                 />
               </div>
-            )}
 
-            {paymentMode === "parcelado" && (
-              <div className="mt-2.5 space-y-3 rounded-md border border-[#E4E2DD] bg-[#F7F6F2] p-3.5">
-                <div className="grid gap-3 sm:grid-cols-2">
+              {paymentMode === "pendente" && (
+                <div>
+                  <label htmlFor="gasto-vencimento" className={labelClass}>
+                    Vence em
+                  </label>
+                  <input
+                    id="gasto-vencimento"
+                    type="date"
+                    required
+                    value={firstDueDate}
+                    onChange={(e) => setFirstDueDate(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              )}
+
+              {paymentMode === "parcelado" && (
+                <>
                   <div>
-                    <label className="block text-xs font-medium text-[#52525B]">
-                      Número de parcelas
+                    <label htmlFor="gasto-parcelas" className={labelClass}>
+                      Em quantas vezes?
                     </label>
                     <input
+                      id="gasto-parcelas"
                       type="number"
+                      inputMode="numeric"
                       min="2"
                       max="60"
                       value={installmentsCount}
                       onChange={(e) => setInstallmentsCount(e.target.value)}
-                      className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-1.5 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#52525B]">
-                      Vencimento da 1ª parcela
+                    <label htmlFor="gasto-primeira" className={labelClass}>
+                      A 1ª parcela vence em
                     </label>
                     <input
+                      id="gasto-primeira"
                       type="date"
                       required
                       value={firstDueDate}
                       onChange={(e) => setFirstDueDate(e.target.value)}
-                      className="font-data mt-1 w-full rounded-md border border-[#E4E2DD] bg-white px-3 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#EA580C]"
+                      className={inputClass}
                     />
                   </div>
-                </div>
+                </>
+              )}
+            </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#18181B]">
-                    <input
-                      type="checkbox"
-                      checked={firstInstallmentPaid}
-                      onChange={(e) => setFirstInstallmentPaid(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[#EA580C]"
-                    />
-                    1ª parcela já quitada
-                  </label>
-
-                  {installmentPreview > 0 && (
-                    <p className="font-data text-xs font-semibold text-[#EA580C]">
-                      {numericInstallments}x de ~{formatCurrency(installmentPreview)}
-                    </p>
-                  )}
-                </div>
+            {paymentMode === "parcelado" && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={firstInstallmentPaid}
+                    onChange={(e) => setFirstInstallmentPaid(e.target.checked)}
+                    className="h-[18px] w-[18px] accent-[#C2410C]"
+                  />
+                  A 1ª parcela já está paga
+                </label>
+                {installmentPreview > 0 && (
+                  <p className="font-semibold">
+                    {numericInstallments} vezes de {formatCurrency(installmentPreview)}
+                  </p>
+                )}
               </div>
             )}
-          </div>
+          </fieldset>
         ) : (
-          <p className="rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-3 py-2 text-[11px] text-[#52525B]">
-            Ao alterar o valor total, as{" "}
-            <strong className="font-data text-[#18181B]">
-              {editingExpense?.installments.length ?? 1}
-            </strong>{" "}
-            parcela(s) existentes são recalculadas proporcionalmente mantendo datas e baixas.
-          </p>
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="gasto-forma" className={labelClass}>
+                  Forma de pagamento
+                </label>
+                <select
+                  id="gasto-forma"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                  className={inputClass}
+                >
+                  {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="gasto-data" className={labelClass}>
+                  Data da compra
+                </label>
+                <input
+                  id="gasto-data"
+                  type="date"
+                  required
+                  value={expenseDate}
+                  onChange={(e) => setExpenseDate(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+            <p className="text-sm text-[#57534E]">
+              Se você mudar o valor, {editingExpense?.installments.length === 1 ? "a parcela" : `as ${editingExpense?.installments.length ?? 1} parcelas`}{" "}
+              {editingExpense?.installments.length === 1 ? "é recalculada" : "são recalculadas"} na
+              mesma proporção. Datas e pagamentos já feitos continuam como estão.
+            </p>
+          </>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-[#52525B]">
-            Comprovante / Nota fiscal (opcional)
-          </label>
           {receiptFile ? (
-            <div className="mt-1.5 flex items-center justify-between rounded-md border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-2 text-xs text-[#15803D]">
-              <span className="flex items-center gap-2 truncate">
-                <FileText className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span className="font-data truncate font-medium">
-                  {receiptFile.name} ({formatFileSize(receiptFile.size)})
+            <div className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-[#1C1B19] px-4">
+              <span className="flex min-w-0 items-center gap-3">
+                <FileText className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-semibold">{receiptFile.name}</span>
+                  <span className="text-[13px] text-[#57534E]">
+                    {formatFileSize(receiptFile.size)} · nota anexada
+                  </span>
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => setReceiptFile(null)}
-                className="ml-2 rounded p-1 hover:bg-white/60"
+                aria-label="Remover a nota anexada"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#57534E] hover:text-[#B91C1C]"
               >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
           ) : isEditing && editingExpense?.receiptUrl && !removeExistingReceipt ? (
-            <div className="mt-1.5 flex items-center justify-between rounded-md border border-[#E4E2DD] bg-[#F7F6F2] px-3 py-2 text-xs text-[#18181B]">
-              <span className="flex items-center gap-2 truncate">
-                <FileText className="h-4 w-4 shrink-0 text-[#52525B]" strokeWidth={1.75} />
-                <span className="font-data truncate">
-                  {editingExpense.receiptName ?? "Comprovante anexado"}
+            <div className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-[#BDB8AC] px-4">
+              <span className="flex min-w-0 items-center gap-3">
+                <FileText className="h-5 w-5 shrink-0 text-[#57534E]" strokeWidth={1.75} />
+                <span className="truncate">
+                  {editingExpense.receiptName ?? "Nota anexada"}
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => setRemoveExistingReceipt(true)}
-                className="ml-2 text-[11px] font-semibold text-[#B91C1C] hover:underline"
+                className="min-h-11 shrink-0 text-sm font-semibold text-[#B91C1C] underline underline-offset-2"
               >
                 Remover
               </button>
             </div>
           ) : (
-            <>
-              <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-[#D6D3CD] bg-[#F7F6F2] px-4 py-2.5 text-xs font-medium text-[#52525B] transition hover:border-[#EA580C] hover:text-[#18181B]">
-                <Camera className="h-4 w-4" strokeWidth={1.75} />
-                Fotografar nota ou anexar imagem/PDF
-                <input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    setReceiptFile(e.target.files?.[0] ?? null);
-                    setRemoveExistingReceipt(false);
-                  }}
-                />
-              </label>
-              <p className="mt-1 text-[10px] text-[#52525B]">
-                Fotos de câmera são comprimidas automaticamente no navegador antes do envio.
-              </p>
-            </>
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-dashed border-[#8A857A] px-4 transition hover:border-[#1C1B19]">
+              <Camera className="h-[22px] w-[22px] shrink-0" strokeWidth={1.75} />
+              <span className="flex flex-col py-2">
+                <span className="font-semibold">Fotografar a nota</span>
+                <span className="text-[13px] text-[#57534E]">
+                  Opcional. Aceita foto ou PDF, e dá para anexar depois.
+                </span>
+              </span>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => {
+                  setReceiptFile(e.target.files?.[0] ?? null);
+                  setRemoveExistingReceipt(false);
+                }}
+              />
+            </label>
           )}
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#52525B]">Observações</label>
+          <label htmlFor="gasto-obs" className={labelClass}>
+            Algo para lembrar? (opcional)
+          </label>
           <textarea
+            id="gasto-obs"
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Nº da NF, previsão de entrega ou referência da medição..."
-            className="mt-1 w-full rounded-md border border-[#E4E2DD] px-3 py-2 text-sm text-[#18181B] outline-none focus:border-[#EA580C]"
+            placeholder="Número da nota, prazo de entrega, o que foi combinado…"
+            className={`${inputClass} py-3`}
           />
         </div>
 
         {error && (
-          <div className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs text-[#B91C1C]">
+          <div role="alert" className="rounded-md border border-[#FECACA] bg-[#FEE2E2] px-3.5 py-2.5 text-sm text-[#B91C1C]">
             {error}
           </div>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-[#E4E2DD] pt-3">
+        <div className="flex flex-col-reverse gap-2 border-t border-[#DEDAD0] pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#E4E2DD] px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F7F6F2]"
+            className="min-h-[46px] rounded-md px-4 text-[15px] font-medium text-[#1C1B19] hover:bg-[#E2DED3]/60"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C2410C] disabled:opacity-60"
+            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-[#C2410C] px-5 text-base font-semibold text-white transition hover:bg-[#9A3412] disabled:opacity-60 sm:min-h-[46px]"
           >
-            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
-            {isEditing ? "Salvar Alterações" : "Salvar Lançamento"}
+            {saving && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}
+            {isEditing
+              ? "Guardar alterações"
+              : hasValidTotal
+                ? `Guardar gasto de ${formatCurrency(numericTotal)}`
+                : "Guardar gasto"}
           </button>
         </div>
       </form>

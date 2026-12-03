@@ -263,7 +263,7 @@ export function MaterialsView({
       {/* Faixa de 4 KPIs em grade 1px — rótulos técnicos padronizados */}
       <section className="grid overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-2 xl:grid-cols-4">
         <div className="border-b border-[#E4E2DD] p-4 sm:border-r xl:border-b-0">
-          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+          <span className="font-data text-[10px] font-semibold text-[#52525B]">
             Total listado
           </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#18181B]">
@@ -273,7 +273,7 @@ export function MaterialsView({
         </div>
 
         <div className="border-b border-[#E4E2DD] p-4 xl:border-r xl:border-b-0">
-          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+          <span className="font-data text-[10px] font-semibold text-[#52525B]">
             Pendente de compra
           </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#B45309]">
@@ -286,7 +286,7 @@ export function MaterialsView({
 
         <div className="border-b border-[#E4E2DD] p-4 sm:border-r sm:border-b-0">
           <div className="flex items-center justify-between">
-            <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+            <span className="font-data text-[10px] font-semibold text-[#52525B]">
               Economia em cotações
             </span>
             <TrendingDown className="h-3.5 w-3.5 text-[#15803D]" strokeWidth={1.75} />
@@ -298,7 +298,7 @@ export function MaterialsView({
         </div>
 
         <div className="p-4">
-          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+          <span className="font-data text-[10px] font-semibold text-[#52525B]">
             Entregues na obra
           </span>
           <p className="font-data mt-1.5 text-xl font-bold text-[#18181B]">
@@ -374,7 +374,7 @@ export function MaterialsView({
         ) : (
           <div className="max-h-[68vh] overflow-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold text-[#52525B]">
                 <tr>
                   <th className="px-4 py-2.5">Insumo / Etapa</th>
                   <th className="px-4 py-2.5">Status</th>
@@ -406,7 +406,7 @@ export function MaterialsView({
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-[#18181B]">{item.name}</span>
                             {item.linkedExpenseId && (
-                              <span className="font-data text-[10px] font-medium text-[#15803D] uppercase">
+                              <span className="font-data text-[10px] font-medium text-[#15803D]">
                                 · Lançado
                               </span>
                             )}
@@ -514,7 +514,7 @@ export function MaterialsView({
                         <tr className="bg-[#F7F6F2]">
                           <td colSpan={5} className="px-6 py-3.5">
                             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                              <p className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                              <p className="font-data text-[10px] font-semibold text-[#52525B]">
                                 Mapa comparativo de cotações (menor custo total primeiro)
                               </p>
                               <button
@@ -535,7 +535,7 @@ export function MaterialsView({
                             ) : (
                               <table className="w-full border-collapse border-y border-[#E4E2DD] text-left text-xs">
                                 <thead>
-                                  <tr className="font-data border-b border-[#E4E2DD] text-[10px] font-semibold text-[#52525B] uppercase">
+                                  <tr className="font-data border-b border-[#E4E2DD] text-[10px] font-semibold text-[#52525B]">
                                     <th className="py-2">Fornecedor</th>
                                     <th className="py-2 text-right">Unitário</th>
                                     <th className="py-2 text-right">Frete</th>
@@ -558,12 +558,12 @@ export function MaterialsView({
                                               {quote.supplierName}
                                             </span>
                                             {isBest && (
-                                              <span className="font-data text-[10px] font-semibold text-[#15803D] uppercase">
+                                              <span className="font-data text-[10px] font-semibold text-[#15803D]">
                                                 · Menor preço
                                               </span>
                                             )}
                                             {quote.isSelected && (
-                                              <span className="font-data text-[10px] font-semibold text-[#EA580C] uppercase">
+                                              <span className="font-data text-[10px] font-semibold text-[#EA580C]">
                                                 · Selecionada
                                               </span>
                                             )}
@@ -746,7 +746,7 @@ export function MaterialsView({
             <button
               type="submit"
               disabled={savingMaterial}
-              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
             >
               {savingMaterial && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               {editingMaterial ? "Salvar alterações" : "Adicionar material"}
@@ -887,7 +887,7 @@ export function MaterialsView({
             <button
               type="submit"
               disabled={savingQuote}
-              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
             >
               {savingQuote && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               Salvar cotação

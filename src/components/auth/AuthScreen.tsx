@@ -78,7 +78,7 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
         </div>
 
         <div className="my-10 max-w-2xl">
-          <p className="font-data text-xs font-semibold tracking-wider text-[#EA580C] uppercase">
+          <p className="font-data text-xs font-semibold text-[#EA580C]">
             Caderno de Controle de Canteiro
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#18181B] sm:text-4xl">
@@ -149,7 +149,7 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
           {/* Acesso Rápido — Demonstração */}
           <div className="rounded-lg border border-[#E4E2DD] bg-white p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-data text-[11px] font-semibold text-[#EA580C] uppercase">
+              <span className="font-data text-[11px] font-semibold text-[#EA580C]">
                 Ambiente de Demonstração
               </span>
               <Badge variant="brand">Sem cadastro</Badge>
@@ -164,7 +164,7 @@ export function AuthScreen({ onEnterDemo, onAuthSuccess }: AuthScreenProps) {
             <button
               type="button"
               onClick={onEnterDemo}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C2410C]"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#C2410C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#9A3412]"
             >
               <Play className="h-4 w-4" strokeWidth={1.75} />
               Entrar no Modo Demonstração

@@ -59,7 +59,7 @@ export function ObraTrackLogo({
           Obra<span className="text-[#EA580C]">Track</span>
         </span>
         {subtitle && (
-          <span className="font-data block truncate text-[10px] font-medium text-[#52525B] uppercase">
+          <span className="font-data block truncate text-[10px] font-medium text-[#52525B]">
             {subtitle}
           </span>
         )}

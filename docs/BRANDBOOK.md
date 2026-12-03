@@ -1,7 +1,9 @@
 # Brandbook — ObraTrack
 
-> **Manual Oficial de Identidade Visual e Verbal** · Revisão 1.0  
-> Sistema de Gestão Técnica de Obras Residenciais
+> **Manual Oficial de Identidade Visual e Verbal** · Revisão 2.0  
+> O caderno de obra de quem está construindo a própria casa
+>
+> A revisão 2.0 troca a direção "prancha técnica" por "caderno de obra". Símbolo e cores de base continuam; tipografia, voz e composição mudaram. As regras de interface estão em [`DESIGN.md`](../DESIGN.md).
 
 ---
 
@@ -11,11 +13,17 @@
 Transformar o acompanhamento de uma construção residencial — historicamente disperso entre planilhas, recibos soltos e mensagens de WhatsApp — em um **caderno técnico de alta precisão**, legível sob o sol do canteiro e confiável no fechamento orçamentário.
 
 ### Posicionamento
-O **ObraTrack** posiciona-se no cruzamento entre a rigidez estética de **pranchas de engenharia/arquitetura** e a velocidade operacional de softwares modernos como **Linear** e **Procore**. Não é um aplicativo decorativo: é uma ferramenta de medição, decisão e controle.
+O **ObraTrack** é para o dono da obra, não para a construtora. Ele fala como alguém de confiança que acompanha a construção junto: diz primeiro como a obra está e depois mostra os números que provam.
 
 ### Pilares de Personalidade
 | Pilar | O que significa na prática |
 | :--- | :--- |
+| **Clareza** | Cada tela começa com uma frase que resume a situação. Número sem contexto não entra. |
+| **Precisão** | Centavos exatos, algarismos alinhados em coluna e nenhum status ambíguo. |
+| **Prontidão de Campo** | Alto contraste, leitura no celular sob sol e registro em poucos toques. |
+| **Proximidade** | Linguagem do dia a dia, pessoas e fotos em primeiro plano, sem jargão e sem marketing. |
+
+--- | :--- |
 | **Precisão** | Números alinhados em coluna (`tabular-nums`), centavos exatos e zero ambiguidade de status. |
 | **Estrutura** | Grades organizadas, divisórias finas de `1px` e hierarquia clara entre etapa, gasto e entrega. |
 | **Prontidão de Campo** | Alto contraste em Light Mode, leitura instantânea no celular e registro em poucos toques. |
@@ -69,7 +77,8 @@ A paleta foi calibrada para **Light Mode de alto contraste**, reduzindo a fadiga
 | **Linha de Cota** | Divisória | `#E4E2DD` | `228, 226, 221` | Bordas `1px solid`, linhas de tabela e separadores internos. |
 | **Grafite Profundo** | Texto Primário | `#18181B` | `24, 24, 27` | Títulos, valores principais, botões secundários escuros e contêiner do símbolo. |
 | **Cinza Técnico** | Texto Secundário | `#52525B` | `82, 82, 91` | Rótulos, cabeçalhos de tabela, metadados e descrições auxiliares. |
-| **Terracota Sinalização** | Destaque (10%) | `#EA580C` | `234, 88, 12` | Ação primária única por tela, foco ativo e progresso financeiro. |
+| **Laranja de Obra** | Destaque (preenchimento) | `#EA580C` | `234, 88, 12` | Barras em andamento e valores "a pagar". Nunca sob texto branco. |
+| **Laranja Forte** | Ação primária e links | `#C2410C` | `194, 65, 12` | Botão principal único por tela e links de texto (branco sobre ele passa em AA). |
 
 ### Cores Semânticas (Exclusivas para Status e Alertas)
 | Estado | Texto / Traço | Fundo Suave | Aplicação |
@@ -84,10 +93,21 @@ A paleta foi calibrada para **Light Mode de alto contraste**, reduzindo a fadiga
 
 ## 4. Tipografia e Hierarquia
 
-A tipografia separa rigorosamente **texto editorial/interface** de **dados numéricos**, garantindo escaneabilidade imediata em planilhas financeiras.
-
 | Família | Pesos | Papel | Regras de Uso |
 | :--- | :--- | :--- | :--- |
+| **`Bricolage Grotesque`** | `500`, `600` | Títulos de tela e de seção, valores de destaque | `letter-spacing: -0.02em`; `text-wrap: balance` em títulos longos. |
+| **`Instrument Sans`** | `400`, `500`, `600` | Texto, rótulos, botões, tabelas e números | Números sempre com `font-variant-numeric: tabular-nums`. |
+
+Não há fonte monoespaçada nem rótulos em maiúsculas com tracking.
+
+### Escala Tipográfica
+- **Título de tela:** `30px` (celular) a `46px` (desktop) · `600` · `-0.025em`
+- **Título de seção:** `19px`–`22px` · `600`
+- **Valor de destaque:** `24px` (`Bricolage Grotesque`) · `600`
+- **Corpo:** `15px` · `400/500`
+- **Rótulo e legenda:** `13px`–`14px` · `400`, caixa normal
+
+--- | :--- | :--- | :--- |
 | **`Plus Jakarta Sans`** | `400`, `500`, `600`, `700` | Títulos, navegação, rótulos e corpo | Títulos sempre com `letter-spacing: -0.02em`. Nunca substituir por `Inter`. |
 | **`JetBrains Mono`** | `400`, `500`, `600`, `700` | Valores (`R$`), datas, metragens (`m²`, `m³`), percentuais e códigos (`01`, `1/3`) | Sempre com `font-variant-numeric: tabular-nums` e alinhamento à direita em colunas. |
 
@@ -103,18 +123,25 @@ A tipografia separa rigorosamente **texto editorial/interface** de **dados numé
 ## 5. Linguagem Gráfica e Iconografia
 
 - **Geometria:** cantos técnicos moderados (`6px` / `rounded-md` em controles e `8px` / `rounded-lg` em contêineres principais). Proibido uso de `rounded-2xl`, pílulas excessivas ou `backdrop-blur`.
-- **Hierarquia sem sombras:** profundidade comunicada apenas pelo contraste entre o canvas `#F7F6F2` e blocos `#FFFFFF` com borda `1px solid #E4E2DD`. Sem "card dentro de card" — divisões internas usam apenas `1px` (`border-b` / `divide-y`).
+- **Hierarquia sem sombras e sem cartões:** seções separadas por espaço e por uma linha no topo; itens de lista separados por `1px`.
 - **Iconografia:** exclusivamente **Lucide Icons** em estilo linear com **`strokeWidth={1.75}`**. Ícones decorativos (estrelas, foguetes, lâmpadas) são proibidos.
-- **Visualização de dados:** barras horizontais duplas (*Previsto vs. Realizado*) e barras segmentadas de 20 blocos discretos em vez de gráficos 3D ou decorativos.
+- **Visualização de dados:** a régua da obra (etapas em sequência, largura proporcional ao orçamento) e barras empilhadas simples. Sem gráficos 3D ou decorativos.
 
 ---
 
 ## 6. Tom de Voz e Microcopy
 
-O ObraTrack fala como um **engenheiro residente objetivo**: claro, factual e sem adjetivos promocionais.
+O ObraTrack fala como **alguém de confiança que acompanha a obra com você**: direto, concreto e sem adjetivos promocionais.
 
-| Evite (genérico / marketing) | Use (técnico / canteiro) |
+| Evite | Use |
 | :--- | :--- |
+| *"Gerencie sua obra com inteligência!"* | *"Quase metade da casa está de pé."* |
+| *"Estouro de orçamento em 1 etapa"* | *"Fundação está R$ 1.700 acima do previsto."* |
+| *"Dar baixa"* | *"Já paguei"* |
+| *"Efetivo: 5"* | *"5 pessoas na obra"* |
+| *"Nenhum registro encontrado."* | *"O diário começa na sua próxima ida à obra."* |
+
+--- | :--- |
 | *"Gerencie sua obra com inteligência!"* | *"Orçamento, etapas físicas, insumos e diário da construção."* |
 | *"Parabéns! Tudo incrível por aqui!"* | *"Nenhuma parcela em aberto no momento."* |
 | *"Oops! Algo passou do limite."* | *"Estouro de orçamento em 1 etapa: Fundação (+R$ 1.700,00)."* |
