@@ -1,7 +1,7 @@
 {
-  "name": "ObraTrack — o caderno da sua obra",
+  "name": "ObraTrack — Gerenciador de Obras",
   "short_name": "ObraTrack",
-  "description": "Gastos, etapas, compras, pessoas e diário da construção da sua casa.",
+  "description": "Controle orçamentário, etapas físicas, insumos e diário de canteiro.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F6F2",

@@ -1,578 +1,599 @@
 "use client";
 
-import { ResolvedPhoto } from "@/components/ui/ResolvedPhoto";
 import {
-  buildHeadline,
-  describePhaseMoment,
-  diffDays,
-  formatDueLabel,
-  formatFullDatePT,
-  formatLongDatePT,
-  formatMoney,
-  formatPerTenSentence,
-  formatVisitDatePT,
-  pickNextPurchase,
-  splitPerTen,
-} from "@/lib/domain/overview";
-import { WEATHER_LABELS } from "@/lib/domain/templates";
-import { formatDateBR, getTodayISO } from "@/lib/utils";
-import type { DailyLog, FinancialSummary, MaterialItem, Project } from "@/types/obra";
-
-type OverviewTarget = "expenses" | "phases" | "materials" | "diary";
+  AlertTriangle,
+  ArrowRight,
+  Calendar,
+  CalendarCheck,
+  CalendarClock,
+  Check,
+  Layers,
+  Wallet,
+} from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { EXPENSE_CATEGORY_COLORS } from "@/lib/domain/templates";
+import { formatCurrency, formatDateBR } from "@/lib/utils";
+import type { FinancialSummary, Project } from "@/types/obra";
 
 interface DashboardViewProps {
   project: Project;
   summary: FinancialSummary;
-  dailyLogs: DailyLog[];
-  materials: MaterialItem[];
   onMarkInstallmentPaid: (expenseId: string, installmentId: string) => Promise<void>;
-  onToggleIssue: (logId: string, issueId: string, resolved: boolean) => Promise<void>;
-  onNavigateTab: (tab: OverviewTarget) => void;
+  onNavigateTab: (tab: "expenses" | "phases") => void;
   onOpenNewExpense: () => void;
-  onResolvePhotoUrl: (urlOrPath: string) => Promise<string | null>;
 }
 
-const BILLS_HORIZON_DAYS = 7;
+/**
+ * Barra de progresso técnica segmentada em 20 blocos discretos (referência Stitch + DESIGN.md).
+ */
+function SegmentedProgressBar({
+  percentage,
+  fillClassName,
+}: {
+  percentage: number;
+  fillClassName: string;
+}) {
+  const totalSegments = 20;
+  const filledSegments = Math.min(
+    totalSegments,
+    Math.max(0, Math.round((Math.min(100, percentage) / 100) * totalSegments))
+  );
 
-const linkClass =
-  "font-semibold text-[#C2410C] underline decoration-[#C2410C]/40 underline-offset-2 hover:text-[#9A3412]";
-const outlineButtonClass =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-[#1C1B19] px-3.5 text-sm font-semibold text-[#1C1B19] transition hover:bg-[#1C1B19] hover:text-[#F7F6F2] sm:min-h-10";
-const sectionTitleClass = "text-[19px] font-semibold text-[#1C1B19] sm:text-[22px]";
-
-function LinkButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <button type="button" onClick={onClick} className={linkClass}>
-      {children}
-    </button>
+    <div
+      className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1"
+      role="progressbar"
+      aria-valuenow={Math.round(percentage)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      {Array.from({ length: totalSegments }, (_, index) => (
+        <span
+          key={index}
+          className={`h-2.5 rounded-[2px] ${
+            index < filledSegments ? fillClassName : "bg-[#EFECE6]"
+          }`}
+        />
+      ))}
+    </div>
   );
 }
 
 export function DashboardView({
   project,
   summary,
-  dailyLogs,
-  materials,
   onMarkInstallmentPaid,
-  onToggleIssue,
   onNavigateTab,
   onOpenNewExpense,
-  onResolvePhotoUrl,
 }: DashboardViewProps) {
-  const today = getTodayISO();
-  const hasExpenses = summary.totalCommitted > 0;
+  const activePhasesList = summary.phaseBreakdown
+    .filter((p) => p.plannedBudget > 0 || p.spentAmount > 0)
+    .slice(0, 6);
 
-  const headline = buildHeadline({
-    physicalProgressPct: summary.physicalProgressPct,
-    budgetUsagePct: summary.budgetUsagePct,
-    remainingBudget: summary.remainingBudget,
-    hasExpenses,
-  });
-
-  const dayOfWork = project.startDate ? diffDays(project.startDate, today) : null;
-
-  // Régua da obra: cada etapa ocupa a largura do seu peso no orçamento.
-  const phases = summary.phaseBreakdown;
-  const hasPhaseBudgets = phases.some((p) => p.plannedBudget > 0);
-  const activePhases = phases
-    .map((phase, index) => ({ phase, number: index + 1 }))
-    .filter(({ phase }) => phase.status === "em_andamento");
-  const overBudgetPhases = phases.filter((p) => p.isOverBudget);
-  const doneCount = phases.filter((p) => p.status === "concluida").length;
-
-  // Contas vencidas ou que vencem nos próximos dias.
-  const bills = summary.upcomingInstallments.filter(
-    (item) => item.daysUntilDue <= BILLS_HORIZON_DAYS
+  const maxPhaseValue = Math.max(
+    1,
+    ...activePhasesList.map((p) => Math.max(p.plannedBudget, p.spentAmount))
   );
-  const billsTotal = bills.reduce((acc, item) => acc + item.amount, 0);
-  const nextLaterBill = summary.upcomingInstallments.find(
-    (item) => item.daysUntilDue > BILLS_HORIZON_DAYS
+  const maxMonthTotal = Math.max(
+    1,
+    ...summary.monthlyCashflow.map((m) => m.totalAmount)
   );
 
-  // Última visita registrada no diário.
-  const sortedLogs = [...dailyLogs].sort((a, b) => b.logDate.localeCompare(a.logDate));
-  const lastVisit = sortedLogs[0] ?? null;
-  const otherOpenIssues = sortedLogs
-    .slice(1)
-    .reduce((acc, log) => acc + log.pendingIssues.filter((i) => !i.resolved).length, 0);
-
-  // Orçamento em três fatias.
-  const freeBudget = Math.max(0, summary.remainingBudget);
-  const budgetBase = Math.max(1, summary.totalPaid + summary.totalPending + freeBudget);
-  const perTenSentence = formatPerTenSentence(
-    splitPerTen(summary.categoryBreakdown.map((c) => ({ label: c.label, amount: c.amount })))
-  );
-
-  const nextPurchase = pickNextPurchase(materials);
-  const unquotedCount = materials.filter(
-    (m) => m.status === "a_comprar" && m.quotes.length === 0
+  const isBudgetExceeded = summary.remainingBudget < 0;
+  const overBudgetPhases = summary.phaseBreakdown.filter((p) => p.isOverBudget);
+  const activePhasesCount = summary.phaseBreakdown.filter(
+    (p) => p.status === "em_andamento"
+  ).length;
+  const completedPhasesCount = summary.phaseBreakdown.filter(
+    (p) => p.status === "concluida"
   ).length;
 
-  const maxMonthTotal = Math.max(1, ...summary.monthlyCashflow.map((m) => m.totalAmount));
-
   return (
-    <div className="flex flex-col gap-11 text-[15px] leading-normal text-[#1C1B19] sm:gap-14">
-      {/* Abertura: a obra em uma frase */}
-      <header className="flex max-w-[880px] flex-col gap-3">
-        <p className="text-sm text-[#57534E] sm:text-[15px]">
-          {formatLongDatePT(today)}
-          {dayOfWork !== null && dayOfWork >= 0 && ` · dia ${dayOfWork} da obra`}
-        </p>
-        <h1 className="text-[30px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance sm:text-[38px] xl:text-[46px]">
-          {headline.progress} {headline.money}
-        </h1>
-        <p className="max-w-[720px] text-[15px] text-pretty text-[#3F3C37] sm:text-[17px]">
-          {summary.physicalProgressPct}% construído e{" "}
-          {Math.round(summary.budgetUsagePct)}% do orçamento já comprometido:{" "}
-          {formatMoney(summary.totalCommitted)} de {formatMoney(summary.totalBudget)}.
-          {project.targetEndDate &&
-            ` Entrega prevista para ${formatFullDatePT(project.targetEndDate)}.`}
-        </p>
-      </header>
-
-      {/* Régua da obra */}
-      <section aria-labelledby="inicio-regua" className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="inicio-regua" className={sectionTitleClass}>
-            A obra, etapa por etapa
-          </h2>
-          {hasPhaseBudgets && (
-            <p className="text-[13px] text-[#57534E]">
-              A largura de cada etapa é o peso dela no orçamento
-            </p>
-          )}
+    <div className="space-y-6">
+      {/* Cabeçalho técnico da prancha (inspirado na revisão Stitch) */}
+      <div className="flex flex-col gap-3 border-b border-[#E4E2DD] pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#18181B]">
+            {project.name}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <Badge variant="warning">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
+              {activePhasesCount}{" "}
+              {activePhasesCount === 1 ? "etapa em execução" : "etapas em execução"}
+            </Badge>
+            {project.address && <span className="text-xs text-[#52525B]">{project.address}</span>}
+          </div>
         </div>
 
-        {phases.length === 0 ? (
-          <p className="text-[#3F3C37]">
-            Nenhuma etapa cadastrada ainda.{" "}
-            <LinkButton onClick={() => onNavigateTab("phases")}>Cadastrar etapas</LinkButton>
+        <div className="flex flex-col gap-1.5 text-xs sm:items-end">
+          {project.startDate && (
+            <div className="font-data inline-flex items-center gap-1.5 text-[11px] text-[#52525B]">
+              <Calendar className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
+              <span>INÍCIO:</span>
+              <strong className="text-[#18181B]">{formatDateBR(project.startDate)}</strong>
+            </div>
+          )}
+          {project.targetEndDate && (
+            <div className="font-data inline-flex items-center gap-1.5 text-[11px] text-[#52525B]">
+              <CalendarCheck className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
+              <span>ENTREGA PREVISTA:</span>
+              <strong className="text-[#18181B]">{formatDateBR(project.targetEndDate)}</strong>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Faixa horizontal única com 4 KPIs divididos por 1px (#E4E2DD) */}
+      <section className="grid overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-2 xl:grid-cols-4">
+        <div className="border-b border-[#E4E2DD] p-5 sm:border-r xl:border-b-0">
+          <span className="font-data block text-[11px] font-medium tracking-wider text-[#52525B] uppercase">
+            Orçamento previsto
+          </span>
+          <p className="font-data mt-2 text-2xl font-bold text-[#18181B]">
+            {formatCurrency(summary.totalBudget)}
           </p>
-        ) : (
-          <>
-            <div
-              role="img"
-              aria-label={`${phases.length} etapas: ${doneCount} concluídas, ${activePhases.length} em andamento`}
-              className="flex gap-[3px] sm:gap-1"
+        </div>
+
+        <div className="border-b border-[#E4E2DD] p-5 xl:border-r xl:border-b-0">
+          <span className="font-data block text-[11px] font-medium tracking-wider text-[#52525B] uppercase">
+            Total pago
+          </span>
+          <p className="font-data mt-2 text-2xl font-bold text-[#15803D]">
+            {formatCurrency(summary.totalPaid)}
+          </p>
+        </div>
+
+        <div className="border-b border-[#E4E2DD] p-5 sm:border-r sm:border-b-0">
+          <span className="font-data block text-[11px] font-medium tracking-wider text-[#52525B] uppercase">
+            A pagar
+          </span>
+          <p className="font-data mt-2 text-2xl font-bold text-[#B45309]">
+            {formatCurrency(summary.totalPending)}
+          </p>
+        </div>
+
+        <div className="p-5">
+          <span className="font-data block text-[11px] font-medium tracking-wider text-[#52525B] uppercase">
+            {isBudgetExceeded ? "Estouro de orçamento" : "Saldo disponível"}
+          </span>
+          <p
+            className={`font-data mt-2 text-2xl font-bold ${
+              isBudgetExceeded ? "text-[#B91C1C]" : "text-[#18181B]"
+            }`}
+          >
+            {formatCurrency(summary.remainingBudget)}
+          </p>
+        </div>
+      </section>
+
+      {/* Barras de progresso segmentadas — Execução Financeira & Avanço Físico */}
+      <section className="grid gap-6 rounded-lg border border-[#E4E2DD] bg-white p-5 md:grid-cols-2">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181B]">
+              <Wallet className="h-4 w-4 text-[#EA580C]" strokeWidth={1.75} />
+              Execução Financeira
+            </span>
+            <span
+              className={`font-data text-xs font-bold ${
+                summary.budgetUsagePct > 100
+                  ? "text-[#B91C1C]"
+                  : summary.budgetUsagePct > 85
+                    ? "text-[#B45309]"
+                    : "text-[#EA580C]"
+              }`}
             >
-              {phases.map((phase, index) => {
-                const weight = hasPhaseBudgets ? Math.max(phase.plannedBudget, 1) : 1;
-                const progress =
-                  phase.status === "concluida" ? 100 : Math.min(100, Math.max(0, phase.progressPct));
-                const isActive = phase.status === "em_andamento";
+              {summary.budgetUsagePct.toFixed(1).replace(".", ",")}%
+            </span>
+          </div>
+          <SegmentedProgressBar
+            percentage={summary.budgetUsagePct}
+            fillClassName={
+              summary.budgetUsagePct > 100
+                ? "bg-[#B91C1C]"
+                : summary.budgetUsagePct > 85
+                  ? "bg-[#D97706]"
+                  : "bg-[#EA580C]"
+            }
+          />
+          <div className="font-data flex items-center justify-between text-[11px] text-[#52525B]">
+            <span>{formatCurrency(summary.totalCommitted)} comprometidos</span>
+            <span>Meta: {formatCurrency(summary.totalBudget)}</span>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 md:border-l md:border-[#E4E2DD] md:pl-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181B]">
+              <Layers className="h-4 w-4 text-[#15803D]" strokeWidth={1.75} />
+              Avanço Físico Ponderado
+            </span>
+            <span className="font-data text-xs font-bold text-[#15803D]">
+              {summary.physicalProgressPct},0%
+            </span>
+          </div>
+          <SegmentedProgressBar
+            percentage={summary.physicalProgressPct}
+            fillClassName="bg-[#15803D]"
+          />
+          <div className="font-data flex items-center justify-between text-[11px] text-[#52525B]">
+            <span>
+              {completedPhasesCount} concluídas • {activePhasesCount} em execução
+            </span>
+            <span>Total: {summary.phaseBreakdown.length} etapas</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Alerta objetivo de estouro em etapas */}
+      {overBudgetPhases.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-lg border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]"
+              strokeWidth={1.75}
+            />
+            <div className="text-xs">
+              <p className="font-semibold text-[#B91C1C]">
+                Estouro de orçamento em {overBudgetPhases.length}{" "}
+                {overBudgetPhases.length === 1 ? "etapa" : "etapas"}
+              </p>
+              <p className="font-data mt-0.5 text-[#991B1B]">
+                {overBudgetPhases
+                  .map((p) => `${p.phaseName} (+${formatCurrency(Math.abs(p.variance))})`)
+                  .join(" | ")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab("phases")}
+            className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-[#B91C1C]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2] sm:self-auto"
+          >
+            Revisar etapas
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
+
+      {/* Grid 2 Colunas: Previsto vs Realizado (barras horizontais duplas) + Composição de Custos */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="rounded-lg border border-[#E4E2DD] bg-white p-5 lg:col-span-6">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-[#18181B]">
+                Previsto vs Realizado por Etapa
+              </h2>
+              <p className="mt-0.5 text-xs text-[#52525B]">
+                Comparativo financeiro acumulado por fase construtiva
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-[#52525B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#D6D3CD]" />
+                Previsto
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA580C]" />
+                Realizado
+              </span>
+            </div>
+          </div>
+
+          {activePhasesList.length === 0 ? (
+            <div className="flex h-52 items-center justify-center rounded-md border border-dashed border-[#E4E2DD] text-xs text-[#52525B]">
+              Cadastre etapas e lançamentos para ver o comparativo.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {activePhasesList.map((phase) => {
+                const plannedWidth = Math.max(
+                  2,
+                  Math.round((phase.plannedBudget / maxPhaseValue) * 100)
+                );
+                const spentWidth =
+                  phase.spentAmount > 0
+                    ? Math.max(2, Math.round((phase.spentAmount / maxPhaseValue) * 100))
+                    : 0;
+
                 return (
-                  <div
-                    key={phase.phaseId}
-                    title={`${index + 1}. ${phase.phaseName} — ${progress}%`}
-                    className="flex min-w-0 flex-col gap-1.5"
-                    style={{ flex: `${weight} 1 0` }}
-                  >
-                    <div className="h-[18px] overflow-hidden rounded-[3px] bg-[#E2DED3] sm:h-[22px]">
-                      <div
-                        className={`h-full ${progress >= 100 ? "bg-[#1C1B19]" : "bg-[#EA580C]"}`}
-                        style={{ width: `${progress}%` }}
-                      />
+                  <div key={phase.phaseId} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-3 text-xs">
+                      <span className="truncate font-medium text-[#18181B]">
+                        {phase.phaseName}
+                      </span>
+                      <span className="font-data shrink-0 text-[11px]">
+                        <strong
+                          className={
+                            phase.isOverBudget ? "text-[#B91C1C]" : "text-[#18181B]"
+                          }
+                        >
+                          {formatCurrency(phase.spentAmount)}
+                        </strong>
+                        <span className="text-[#52525B]">
+                          {" "}
+                          / {formatCurrency(phase.plannedBudget)}
+                        </span>
+                      </span>
                     </div>
-                    <span
-                      className={`hidden text-xs sm:block ${
-                        isActive ? "font-semibold text-[#1C1B19]" : "text-[#57534E]"
-                      }`}
-                    >
-                      {index + 1}
-                    </span>
+
+                    <div className="space-y-1">
+                      <div className="h-2 w-full overflow-hidden rounded-[2px] bg-[#F7F6F2]">
+                        <div
+                          className="h-full rounded-[2px] bg-[#D6D3CD]"
+                          style={{ width: `${plannedWidth}%` }}
+                        />
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-[2px] bg-[#F7F6F2]">
+                        <div
+                          className={`h-full rounded-[2px] ${
+                            phase.isOverBudget ? "bg-[#B91C1C]" : "bg-[#EA580C]"
+                          }`}
+                          style={{ width: `${spentWidth}%` }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
-
-            {activePhases.length > 0 && (
-              <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
-                {activePhases.slice(0, 3).map(({ phase, number }) => {
-                  const remaining = phase.plannedBudget - phase.spentAmount;
-                  return (
-                    <div
-                      key={phase.phaseId}
-                      className="flex flex-col gap-1 border-t-2 border-[#1C1B19] pt-3.5"
-                    >
-                      <span className="text-[13px] text-[#57534E]">
-                        Etapa {number} · {describePhaseMoment(phase.progressPct)}
-                      </span>
-                      <span className="text-[17px] leading-snug font-semibold">
-                        {phase.phaseName}, {phase.progressPct}%
-                      </span>
-                      <span className="text-[#3F3C37]">
-                        {formatMoney(phase.spentAmount)} de {formatMoney(phase.plannedBudget)}.{" "}
-                        {phase.plannedBudget <= 0 ? null : remaining < 0 ? (
-                          <span className="font-semibold text-[#B91C1C]">
-                            Já passou {formatMoney(Math.abs(remaining))} do previsto.
-                          </span>
-                        ) : (
-                          <>
-                            Sobram {formatMoney(remaining)} para os {100 - phase.progressPct}% que
-                            faltam.
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <p className="text-pretty text-[#3F3C37]">
-              {overBudgetPhases.length > 0 && (
-                <>
-                  {overBudgetPhases
-                    .map(
-                      (p) =>
-                        `${p.phaseName} está ${formatMoney(p.spentAmount - p.plannedBudget)} acima do previsto.`
-                    )
-                    .join(" ")}{" "}
-                </>
-              )}
-              {activePhases.length === 0 &&
-                overBudgetPhases.length === 0 &&
-                "Nenhuma etapa em andamento no momento. "}
-              <LinkButton onClick={() => onNavigateTab("phases")}>
-                {overBudgetPhases.length > 0 ? "Rever o orçamento das etapas" : "Ver todas as etapas"}
-              </LinkButton>
-            </p>
-          </>
-        )}
-      </section>
-
-      <div className="grid gap-x-16 gap-y-11 lg:grid-cols-2 lg:gap-y-14">
-        {/* Contas da semana */}
-        <section aria-labelledby="inicio-contas" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="inicio-contas" className={sectionTitleClass}>
-              Contas dos próximos 7 dias
-            </h2>
-            <p className="text-[#57534E]">
-              {bills.length === 0
-                ? "Nada vence nem está atrasado."
-                : `${bills.length} ${bills.length === 1 ? "conta" : "contas"}, ${formatMoney(billsTotal)} no total`}
-            </p>
-          </div>
-
-          {bills.length > 0 && (
-            <ul className="flex flex-col border-b border-[#DEDAD0]">
-              {bills.map((item) => (
-                <li
-                  key={item.installmentId}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#DEDAD0] py-3.5"
-                >
-                  <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-0.5">
-                    <span className="leading-snug font-semibold">{item.expenseDescription}</span>
-                    <span className="text-sm text-[#57534E]">
-                      {item.phaseName}
-                      {item.totalInstallments > 1 &&
-                        ` · parcela ${item.installmentNumber} de ${item.totalInstallments}`}
-                    </span>
-                    <span
-                      className={`text-sm ${
-                        item.isOverdue ? "font-semibold text-[#B91C1C]" : "text-[#3F3C37]"
-                      }`}
-                    >
-                      {formatDueLabel(item.dueDate, today)}
-                    </span>
-                  </div>
-                  <span className="text-[17px] font-semibold whitespace-nowrap">
-                    {formatMoney(item.amount)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onMarkInstallmentPaid(item.expenseId, item.installmentId)}
-                    className={outlineButtonClass}
-                  >
-                    Já paguei
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
-
-          <p className="text-pretty text-[#3F3C37]">
-            {nextLaterBill
-              ? `Depois disso: ${nextLaterBill.expenseDescription}, ${formatMoney(nextLaterBill.amount)} em ${formatDateBR(nextLaterBill.dueDate).slice(0, 5)}. `
-              : bills.length === 0
-                ? "Nenhuma parcela em aberto. "
-                : null}
-            <LinkButton onClick={() => onNavigateTab("expenses")}>Ver todos os gastos</LinkButton>
-          </p>
         </section>
 
-        {/* Última visita */}
-        <section aria-labelledby="inicio-visita" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="inicio-visita" className={sectionTitleClass}>
-              Última visita
-            </h2>
-            <p className="text-[#57534E]">
-              {lastVisit
-                ? `${formatVisitDatePT(lastVisit.logDate)} · ${WEATHER_LABELS[lastVisit.weather].toLowerCase()}${
-                    lastVisit.workersCount > 0
-                      ? ` · ${lastVisit.workersCount} ${lastVisit.workersCount === 1 ? "pessoa" : "pessoas"} na obra`
-                      : ""
-                  }`
-                : "Nenhuma visita registrada ainda."}
-            </p>
-          </div>
+        {/* Composição de Custos por Categoria */}
+        <section className="flex flex-col justify-between rounded-lg border border-[#E4E2DD] bg-white p-5 lg:col-span-6">
+          <div>
+            <div className="mb-5">
+              <h2 className="text-base font-semibold text-[#18181B]">
+                Composição de Custos por Categoria
+              </h2>
+              <p className="mt-0.5 text-xs text-[#52525B]">
+                Distribuição do total comprometido (
+                <span className="font-data">{formatCurrency(summary.totalCommitted)}</span>)
+              </p>
+            </div>
 
-          {lastVisit ? (
-            <>
-              {lastVisit.photos.length > 0 && (
-                <div
-                  className={`grid gap-2 ${lastVisit.photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+            {summary.categoryBreakdown.length === 0 ? (
+              <div className="flex h-52 flex-col items-center justify-center rounded-md border border-dashed border-[#E4E2DD] p-4 text-center">
+                <p className="text-xs text-[#52525B]">Sem lançamentos registrados.</p>
+                <button
+                  type="button"
+                  onClick={onOpenNewExpense}
+                  className="mt-3 rounded-md bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
                 >
-                  {lastVisit.photos.slice(0, 2).map((photo) => (
-                    <ResolvedPhoto
-                      key={photo.id}
-                      urlOrPath={photo.url}
-                      alt={photo.caption || lastVisit.title}
-                      onResolve={onResolvePhotoUrl}
-                      className="aspect-[4/3] w-full rounded object-cover"
+                  Novo lançamento
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* Barra horizontal empilhada */}
+                <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-[3px] bg-[#EFECE6]">
+                  {summary.categoryBreakdown.map((item) => (
+                    <div
+                      key={item.category}
+                      title={`${item.label}: ${item.percentage.toFixed(1)}%`}
+                      style={{
+                        width: `${item.percentage}%`,
+                        backgroundColor: EXPENSE_CATEGORY_COLORS[item.category],
+                      }}
                     />
                   ))}
                 </div>
-              )}
 
-              <div className="flex flex-col gap-1.5">
-                <h3 className="text-[17px] leading-snug font-semibold">{lastVisit.title}</h3>
-                <p className="text-pretty text-[#3F3C37]">{lastVisit.summary}</p>
+                {/* Tabela alinhada CATEGORIA | PART. | VALOR */}
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="font-data border-b border-[#E4E2DD] text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                      <th className="pb-2">Categoria</th>
+                      <th className="pb-2 text-right">Part.</th>
+                      <th className="pb-2 text-right">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E2DD]">
+                    {summary.categoryBreakdown.map((item) => (
+                      <tr key={item.category}>
+                        <td className="py-3">
+                          <span className="inline-flex items-center gap-2 font-medium text-[#18181B]">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                              style={{ backgroundColor: EXPENSE_CATEGORY_COLORS[item.category] }}
+                            />
+                            {item.label}
+                          </span>
+                        </td>
+                        <td className="font-data py-3 text-right text-[#52525B]">
+                          {item.percentage.toFixed(1).replace(".", ",")}%
+                        </td>
+                        <td className="font-data py-3 text-right font-semibold text-[#18181B]">
+                          {formatCurrency(item.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              {lastVisit.pendingIssues.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-[13px] text-[#57534E]">Ficou para resolver</span>
-                  {lastVisit.pendingIssues.map((issue) => (
-                    <label
-                      key={issue.id}
-                      className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5 sm:min-h-8"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={issue.resolved}
-                        onChange={() => onToggleIssue(lastVisit.id, issue.id, !issue.resolved)}
-                        className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#C2410C]"
-                      />
-                      <span className={issue.resolved ? "text-[#57534E] line-through" : ""}>
-                        {issue.text}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              <p className="text-[#3F3C37]">
-                {otherOpenIssues > 0 &&
-                  `Mais ${otherOpenIssues} ${
-                    otherOpenIssues === 1 ? "pendência aberta" : "pendências abertas"
-                  } de visitas anteriores. `}
-                <LinkButton onClick={() => onNavigateTab("diary")}>Abrir o diário</LinkButton>
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-pretty text-[#3F3C37]">
-                O diário guarda as fotos, o clima, quem estava na obra e o que ficou para resolver
-                em cada visita.
-              </p>
-              <button
-                type="button"
-                onClick={() => onNavigateTab("diary")}
-                className={`${outlineButtonClass} self-start`}
-              >
-                Registrar a primeira visita
-              </button>
-            </>
-          )}
-        </section>
-
-        {/* Orçamento hoje */}
-        <section aria-labelledby="inicio-dinheiro" className="flex flex-col gap-4">
-          <h2 id="inicio-dinheiro" className={sectionTitleClass}>
-            O orçamento de {formatMoney(summary.totalBudget)}, hoje
-          </h2>
-
-          <div
-            role="img"
-            aria-label={`Pago ${formatMoney(summary.totalPaid)}, a pagar ${formatMoney(summary.totalPending)}, livre ${formatMoney(freeBudget)}`}
-            className="flex h-[18px] gap-[3px] sm:h-[22px]"
-          >
-            {summary.totalPaid > 0 && (
-              <div
-                className="rounded-[3px] bg-[#1C1B19]"
-                style={{ flex: `${summary.totalPaid / budgetBase} 1 0` }}
-              />
-            )}
-            {summary.totalPending > 0 && (
-              <div
-                className="rounded-[3px] bg-[#EA580C]"
-                style={{ flex: `${summary.totalPending / budgetBase} 1 0` }}
-              />
-            )}
-            {freeBudget > 0 && (
-              <div
-                className="rounded-[3px] bg-[#E2DED3]"
-                style={{ flex: `${freeBudget / budgetBase} 1 0` }}
-              />
             )}
           </div>
-
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-3">
-            <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:gap-0">
-              <dt className="text-[13px] text-[#57534E]">Pago</dt>
-              <dd className="font-display text-[17px] font-semibold sm:text-2xl">
-                {formatMoney(summary.totalPaid)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:gap-0">
-              <dt className="text-[13px] text-[#57534E]">A pagar</dt>
-              <dd className="font-display text-[17px] font-semibold text-[#C2410C] sm:text-2xl">
-                {formatMoney(summary.totalPending)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:gap-0">
-              <dt className="text-[13px] text-[#57534E]">
-                {summary.remainingBudget < 0 ? "Acima do orçamento" : "Ainda livre"}
-              </dt>
-              <dd
-                className={`font-display text-[17px] font-semibold sm:text-2xl ${
-                  summary.remainingBudget < 0 ? "text-[#B91C1C]" : ""
-                }`}
-              >
-                {formatMoney(Math.abs(summary.remainingBudget))}
-              </dd>
-            </div>
-          </dl>
-
-          {hasExpenses ? (
-            <p className="text-pretty text-[#3F3C37]">
-              {perTenSentence && `De cada R$ 10 gastos até agora, ${perTenSentence}. `}
-              <LinkButton onClick={() => onNavigateTab("expenses")}>Ver todos os gastos</LinkButton>
-            </p>
-          ) : (
-            <p className="text-[#3F3C37]">
-              Nenhum gasto lançado ainda.{" "}
-              <LinkButton onClick={onOpenNewExpense}>Lançar o primeiro gasto</LinkButton>
-            </p>
-          )}
-        </section>
-
-        {/* Próxima compra */}
-        <section aria-labelledby="inicio-compra" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="inicio-compra" className={sectionTitleClass}>
-              Próxima compra grande
-            </h2>
-            <p className="text-[#57534E]">
-              {nextPurchase
-                ? `${nextPurchase.material.name}, ${nextPurchase.material.quantity} ${nextPurchase.material.unit}`
-                : "Nenhuma compra cotada no momento."}
-            </p>
-          </div>
-
-          {nextPurchase && (
-            <ul className="flex flex-col border-b border-[#DEDAD0]">
-              {nextPurchase.quotes.slice(0, 3).map(({ quote, total }, index) => (
-                <li
-                  key={quote.id}
-                  className={`flex items-baseline justify-between gap-4 border-t border-[#DEDAD0] py-3 ${
-                    index === 0 ? "" : "text-[#57534E]"
-                  }`}
-                >
-                  <div className="flex min-w-0 flex-col">
-                    <span className={index === 0 ? "font-semibold" : ""}>{quote.supplierName}</span>
-                    <span className="text-sm text-[#57534E]">
-                      {formatMoney(quote.unitPrice)} por {nextPurchase.material.unit}
-                      {quote.deliveryFee > 0
-                        ? ` + ${formatMoney(quote.deliveryFee)} de frete`
-                        : " · sem frete"}
-                    </span>
-                  </div>
-                  <span className={`whitespace-nowrap ${index === 0 ? "font-semibold" : ""}`}>
-                    {formatMoney(total)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <p className="text-pretty text-[#3F3C37]">
-            {nextPurchase && nextPurchase.belowEstimate > 0 && nextPurchase.quotes[0] && (
-              <>
-                Fechando com {nextPurchase.quotes[0].quote.supplierName} você fica{" "}
-                {formatMoney(nextPurchase.belowEstimate)} abaixo do que tinha estimado.{" "}
-              </>
-            )}
-            {nextPurchase && nextPurchase.belowEstimate < 0 && (
-              <>
-                A melhor cotação está {formatMoney(Math.abs(nextPurchase.belowEstimate))} acima do
-                que você tinha estimado.{" "}
-              </>
-            )}
-            {unquotedCount > 0 &&
-              `${unquotedCount} ${
-                unquotedCount === 1 ? "item ainda está" : "itens ainda estão"
-              } sem cotação. `}
-            <LinkButton onClick={() => onNavigateTab("materials")}>Ver lista de compras</LinkButton>
-          </p>
         </section>
       </div>
 
-      {/* Mês a mês */}
+      {/* Projeção de Fluxo de Caixa Mensal (Pago vs. A Vencer mês a mês) */}
       {summary.monthlyCashflow.length > 0 && (
-        <section aria-labelledby="inicio-meses" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="inicio-meses" className={sectionTitleClass}>
-              Mês a mês
-            </h2>
-            <p className="flex items-center gap-4 text-[13px] text-[#57534E]">
+        <section className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E2DD] px-5 py-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-[#18181B]">Fluxo de Caixa Mensal</h2>
+              <p className="text-xs text-[#52525B]">
+                Histórico desembolsado e projeção de parcelas a vencer mês a mês
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-[#52525B]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#1C1B19]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
                 Pago
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA580C]" />A vencer
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#D97706]" />
+                A vencer
               </span>
-            </p>
+            </div>
           </div>
 
-          <ul className="flex flex-col border-b border-[#DEDAD0]">
-            {summary.monthlyCashflow.map((month) => (
-              <li
-                key={month.monthKey}
-                className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-t border-[#DEDAD0] py-2.5"
-              >
-                <span className={month.isCurrentMonth ? "font-semibold" : "text-[#3F3C37]"}>
-                  {month.label}
-                  {month.isCurrentMonth && (
-                    <span className="block text-xs font-normal text-[#57534E]">este mês</span>
-                  )}
-                </span>
-                <div className="flex h-3 gap-[2px]">
-                  {month.paidAmount > 0 && (
-                    <div
-                      className="rounded-[2px] bg-[#1C1B19]"
-                      style={{ width: `${(month.paidAmount / maxMonthTotal) * 100}%` }}
-                    />
-                  )}
-                  {month.pendingAmount > 0 && (
-                    <div
-                      className="rounded-[2px] bg-[#EA580C]"
-                      style={{ width: `${(month.pendingAmount / maxMonthTotal) * 100}%` }}
-                    />
-                  )}
-                </div>
-                <span className="text-right font-semibold whitespace-nowrap">
-                  {formatMoney(month.totalAmount)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="font-data border-b border-[#E4E2DD] bg-[#F7F6F2] text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                  <th className="px-5 py-2.5">Mês</th>
+                  <th className="px-4 py-2.5">Distribuição</th>
+                  <th className="px-4 py-2.5 text-right">Pago</th>
+                  <th className="px-4 py-2.5 text-right">A Vencer</th>
+                  <th className="px-5 py-2.5 text-right">Total do Mês</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DD]">
+                {summary.monthlyCashflow.map((month) => {
+                  const paidWidth = Math.round((month.paidAmount / maxMonthTotal) * 100);
+                  const pendingWidth = Math.round((month.pendingAmount / maxMonthTotal) * 100);
+                  return (
+                    <tr
+                      key={month.monthKey}
+                      className={month.isCurrentMonth ? "bg-[#FFF7ED]/60" : "hover:bg-[#F7F6F2]/60"}
+                    >
+                      <td className="font-data whitespace-nowrap px-5 py-2.5">
+                        <span className="font-semibold text-[#18181B] uppercase">
+                          {month.label}
+                        </span>
+                        {month.isCurrentMonth && (
+                          <span className="ml-2 text-[10px] font-semibold text-[#EA580C] uppercase">
+                            · Atual
+                          </span>
+                        )}
+                      </td>
+                      <td className="w-1/3 px-4 py-2.5">
+                        <div className="flex h-2.5 w-full overflow-hidden rounded-[2px] bg-[#EFECE6]">
+                          {paidWidth > 0 && (
+                            <div
+                              className="h-full bg-[#15803D]"
+                              style={{ width: `${paidWidth}%` }}
+                            />
+                          )}
+                          {pendingWidth > 0 && (
+                            <div
+                              className="h-full bg-[#D97706]"
+                              style={{ width: `${pendingWidth}%` }}
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td className="font-data whitespace-nowrap px-4 py-2.5 text-right text-[#15803D]">
+                        {formatCurrency(month.paidAmount)}
+                      </td>
+                      <td className="font-data whitespace-nowrap px-4 py-2.5 text-right text-[#B45309]">
+                        {formatCurrency(month.pendingAmount)}
+                      </td>
+                      <td className="font-data whitespace-nowrap px-5 py-2.5 text-right font-bold text-[#18181B]">
+                        {formatCurrency(month.totalAmount)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
+
+      {/* Tabela técnica de Próximos Vencimentos */}
+      <section className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E4E2DD] px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 text-[#18181B]" strokeWidth={1.75} />
+            <h2 className="text-sm font-semibold text-[#18181B]">Próximos Vencimentos</h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="font-data hidden text-[11px] font-medium text-[#52525B] uppercase sm:inline">
+              {summary.upcomingInstallments.length} pendente(s)
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab("expenses")}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#EA580C] hover:text-[#C2410C]"
+            >
+              Ver extrato
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+
+        {summary.upcomingInstallments.length === 0 ? (
+          <div className="p-6 text-center text-xs text-[#15803D]">
+            Nenhuma parcela em aberto no momento.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="font-data border-b border-[#E4E2DD] bg-[#F7F6F2] text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
+                  <th className="px-5 py-2.5">Lançamento</th>
+                  <th className="px-4 py-2.5">Etapa</th>
+                  <th className="px-4 py-2.5">Situação</th>
+                  <th className="px-4 py-2.5 text-right">Vencimento</th>
+                  <th className="px-4 py-2.5 text-right">Valor</th>
+                  <th className="px-5 py-2.5 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DD]">
+                {summary.upcomingInstallments.slice(0, 6).map((item) => (
+                  <tr key={item.installmentId} className="hover:bg-[#F7F6F2]/60">
+                    <td className="px-5 py-3">
+                      <span className="font-medium text-[#18181B]">
+                        {item.expenseDescription}
+                      </span>
+                      {item.totalInstallments > 1 && (
+                        <span className="font-data ml-2 text-[11px] text-[#52525B]">
+                          ({item.installmentNumber}/{item.totalInstallments})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-[#52525B]">{item.phaseName}</td>
+                    <td className="px-4 py-3">
+                      {item.isOverdue ? (
+                        <Badge variant="danger">Atrasada {Math.abs(item.daysUntilDue)}d</Badge>
+                      ) : item.daysUntilDue <= 7 ? (
+                        <Badge variant="warning">
+                          {item.daysUntilDue === 0
+                            ? "Vence hoje"
+                            : `Vence em ${item.daysUntilDue}d`}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-[#52525B]">Programada</span>
+                      )}
+                    </td>
+                    <td className="font-data whitespace-nowrap px-4 py-3 text-right text-[#52525B]">
+                      {formatDateBR(item.dueDate)}
+                    </td>
+                    <td className="font-data whitespace-nowrap px-4 py-3 text-right font-semibold text-[#18181B]">
+                      {formatCurrency(item.amount)}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onMarkInstallmentPaid(item.expenseId, item.installmentId)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E4E2DD] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181B] transition hover:border-[#15803D] hover:bg-[#DCFCE7] hover:text-[#15803D]"
+                      >
+                        <Check className="h-3 w-3" strokeWidth={2} />
+                        Dar baixa
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

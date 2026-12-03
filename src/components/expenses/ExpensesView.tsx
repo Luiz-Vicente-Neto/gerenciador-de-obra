@@ -158,7 +158,7 @@ export function ExpensesView({
       {/* Faixa de totalizadores 1px — responsiva sem colisão no mobile */}
       <div className="grid grid-cols-1 divide-y divide-[#E4E2DD] overflow-hidden rounded-lg border border-[#E4E2DD] bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
-          <span className="font-data text-[10px] font-semibold text-[#52525B]">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
             Total filtrado
           </span>
           <span className="font-data text-base font-bold text-[#18181B] sm:mt-1.5 sm:block sm:text-xl">
@@ -166,7 +166,7 @@ export function ExpensesView({
           </span>
         </div>
         <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
-          <span className="font-data text-[10px] font-semibold text-[#52525B]">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
             Pago
           </span>
           <span className="font-data text-base font-bold text-[#15803D] sm:mt-1.5 sm:block sm:text-xl">
@@ -174,7 +174,7 @@ export function ExpensesView({
           </span>
         </div>
         <div className="flex items-baseline justify-between px-4 py-3.5 sm:block">
-          <span className="font-data text-[10px] font-semibold text-[#52525B]">
+          <span className="font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
             Pendente
           </span>
           <span className="font-data text-base font-bold text-[#B45309] sm:mt-1.5 sm:block sm:text-xl">
@@ -263,7 +263,7 @@ export function ExpensesView({
         ) : (
           <div className="max-h-[68vh] overflow-auto">
             <table className="w-full min-w-[800px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold text-[#52525B]">
+              <thead className="sticky top-0 z-10 border-b border-[#E4E2DD] bg-[#F7F6F2] font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Lançamento / Fornecedor</th>
                   <th className="px-4 py-2.5">Etapa / Categoria</th>
@@ -382,7 +382,7 @@ export function ExpensesView({
                       {isExpanded && (
                         <tr className="bg-[#F7F6F2]">
                           <td colSpan={6} className="px-6 py-3">
-                            <p className="font-data mb-2 text-[10px] font-semibold text-[#52525B]">
+                            <p className="font-data mb-2 text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">
                               Detalhamento de parcelas (clique na linha para alternar baixa)
                             </p>
                             <div className="divide-y divide-[#E4E2DD] border-y border-[#E4E2DD]">

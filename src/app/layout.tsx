@@ -1,5 +1,11 @@
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/instrument-sans";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/jetbrains-mono/700.css";
 
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -7,9 +13,9 @@ import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ObraTrack — o caderno da sua obra",
+  title: "ObraTrack — Gestão Técnica de Obra Residencial",
   description:
-    "Gastos, etapas, compras, pessoas e diário da construção da sua casa, num lugar só.",
+    "Controle orçamentário, cronograma físico por fases, cotações de materiais, fornecedores e diário de canteiro.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/icon.svg",
@@ -31,7 +37,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className="min-h-dvh bg-[#F7F6F2] text-[#1C1B19] antialiased">
+      <body className="min-h-dvh bg-[#F7F6F2] text-[#18181B] antialiased">
         <PwaRegistrar />
         {children}
       </body>

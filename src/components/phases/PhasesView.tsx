@@ -140,7 +140,7 @@ export function PhasesView({
           <button
             type="button"
             onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412]"
+            className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Adicionar primeira etapa
@@ -148,7 +148,7 @@ export function PhasesView({
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-[#E4E2DD] bg-white">
-          <div className="hidden border-b border-[#E4E2DD] bg-[#F7F6F2] px-5 py-2.5 font-data text-[10px] font-semibold text-[#52525B] lg:grid lg:grid-cols-12 lg:gap-4">
+          <div className="hidden border-b border-[#E4E2DD] bg-[#F7F6F2] px-5 py-2.5 font-data text-[10px] font-semibold tracking-wider text-[#52525B] uppercase lg:grid lg:grid-cols-12 lg:gap-4">
             <div className="col-span-4">Etapa / Situação</div>
             <div className="col-span-2 text-right">Previsto</div>
             <div className="col-span-2 text-right">Realizado</div>
@@ -380,7 +380,7 @@ export function PhasesView({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />}
               {editingPhase ? "Salvar alterações" : "Criar etapa"}
