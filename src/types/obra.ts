@@ -285,6 +285,29 @@ export interface CreateExpenseInput {
   notes?: string;
 }
 
+export interface UpdateExpenseInput {
+  phaseId?: string | null;
+  supplierName?: string;
+  description?: string;
+  category?: ExpenseCategory;
+  totalAmount?: number;
+  expenseDate?: string;
+  paymentMethod?: PaymentMethod;
+  receiptFile?: File | null;
+  removeReceipt?: boolean;
+  notes?: string;
+}
+
+export interface MonthlyCashflowPoint {
+  monthKey: string; // YYYY-MM
+  label: string; // ex.: dez/2026
+  paidAmount: number;
+  pendingAmount: number;
+  totalAmount: number;
+  installmentsCount: number;
+  isCurrentMonth: boolean;
+}
+
 export interface PhaseFinancialSummary {
   phaseId: string;
   phaseName: string;
@@ -329,4 +352,5 @@ export interface FinancialSummary {
   phaseBreakdown: PhaseFinancialSummary[];
   categoryBreakdown: CategoryFinancialSummary[];
   upcomingInstallments: UpcomingInstallmentItem[];
+  monthlyCashflow: MonthlyCashflowPoint[];
 }

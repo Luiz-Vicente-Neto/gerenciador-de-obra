@@ -1,6 +1,12 @@
 import { getTodayISO } from "@/lib/utils";
 import { DEFAULT_RESIDENTIAL_PHASES } from "@/lib/domain/templates";
-import { deriveExpenseStatus, generateInstallments, roundMoney } from "@/lib/domain/finance";
+import {
+  deriveExpenseStatus,
+  generateInstallments,
+  rebalanceInstallmentsAmount,
+  roundMoney,
+} from "@/lib/domain/finance";
+import { compressImageFile } from "@/lib/media/compressImage";
 import { createDemoSeedState, type DemoStoreState } from "@/lib/repository/demoSeed";
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
@@ -22,6 +28,7 @@ import type {
   Project,
   ProjectMember,
   Supplier,
+  UpdateExpenseInput,
   UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
@@ -234,8 +241,9 @@ export class LocalObraRepository implements ObraRepository {
     let receiptUrl: string | null = null;
     let receiptName: string | null = null;
     if (input.receiptFile) {
-      receiptUrl = await fileToDataUrl(input.receiptFile);
-      receiptName = input.receiptFile.name;
+      const optimized = await compressImageFile(input.receiptFile);
+      receiptUrl = await fileToDataUrl(optimized);
+      receiptName = optimized.name;
     }
 
     const installments = generateInstallments({
@@ -270,6 +278,53 @@ export class LocalObraRepository implements ObraRepository {
     state.expenses.unshift(expense);
     writeState(state);
     return expense;
+  }
+
+  async updateExpense(expenseId: string, input: UpdateExpenseInput): Promise<Expense> {
+    const state = readState();
+    const index = state.expenses.findIndex((e) => e.id === expenseId);
+    if (index === -1) throw new Error("Lançamento não encontrado.");
+
+    const current = state.expenses[index];
+    let receiptUrl = current.receiptUrl;
+    let receiptName = current.receiptName;
+
+    if (input.removeReceipt) {
+      receiptUrl = null;
+      receiptName = null;
+    }
+    if (input.receiptFile) {
+      const optimized = await compressImageFile(input.receiptFile);
+      receiptUrl = await fileToDataUrl(optimized);
+      receiptName = optimized.name;
+    }
+
+    const nextTotal =
+      input.totalAmount !== undefined ? roundMoney(input.totalAmount) : current.totalAmount;
+    const nextInstallments =
+      nextTotal !== current.totalAmount
+        ? rebalanceInstallmentsAmount(current.installments, nextTotal)
+        : current.installments;
+
+    const updated: Expense = {
+      ...current,
+      ...(input.phaseId !== undefined ? { phaseId: input.phaseId } : {}),
+      ...(input.supplierName !== undefined ? { supplierName: input.supplierName.trim() } : {}),
+      ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.expenseDate !== undefined ? { expenseDate: input.expenseDate } : {}),
+      ...(input.paymentMethod !== undefined ? { paymentMethod: input.paymentMethod } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
+      totalAmount: nextTotal,
+      installments: nextInstallments,
+      status: deriveExpenseStatus(nextInstallments),
+      receiptUrl,
+      receiptName,
+    };
+
+    state.expenses[index] = updated;
+    writeState(state);
+    return updated;
   }
 
   async deleteExpense(expenseId: string): Promise<void> {
@@ -514,11 +569,12 @@ export class LocalObraRepository implements ObraRepository {
 
     if (input.photoFiles && input.photoFiles.length > 0) {
       for (const file of input.photoFiles) {
-        const dataUrl = await fileToDataUrl(file);
+        const optimized = await compressImageFile(file);
+        const dataUrl = await fileToDataUrl(optimized);
         photos.push({
           id: createId("photo"),
           url: dataUrl,
-          caption: file.name.replace(/\.[^.]+$/, ""),
+          caption: optimized.name.replace(/\.[^.]+$/, ""),
         });
       }
     }

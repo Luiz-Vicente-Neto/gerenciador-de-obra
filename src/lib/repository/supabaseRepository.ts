@@ -1,7 +1,13 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getTodayISO } from "@/lib/utils";
 import { DEFAULT_RESIDENTIAL_PHASES } from "@/lib/domain/templates";
-import { deriveExpenseStatus, generateInstallments, roundMoney } from "@/lib/domain/finance";
+import {
+  deriveExpenseStatus,
+  generateInstallments,
+  rebalanceInstallmentsAmount,
+  roundMoney,
+} from "@/lib/domain/finance";
+import { compressImageFile } from "@/lib/media/compressImage";
 import type { ObraRepository } from "@/lib/repository/types";
 import type {
   CreateDailyLogInput,
@@ -24,6 +30,7 @@ import type {
   Project,
   ProjectMember,
   Supplier,
+  UpdateExpenseInput,
   UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
@@ -509,11 +516,12 @@ export class SupabaseObraRepository implements ObraRepository {
 
     let receiptPath: string | null = null;
     if (input.receiptFile) {
-      const sanitizedName = input.receiptFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const optimized = await compressImageFile(input.receiptFile);
+      const sanitizedName = optimized.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const storagePath = `${projectId}/${Date.now()}-${sanitizedName}`;
       const { error: uploadError } = await supabase.storage
         .from("receipts")
-        .upload(storagePath, input.receiptFile, { upsert: false });
+        .upload(storagePath, optimized, { upsert: false });
 
       if (uploadError) {
         throw new Error(`Erro ao enviar comprovante: ${uploadError.message}`);
@@ -578,6 +586,107 @@ export class SupabaseObraRepository implements ObraRepository {
 
     if (fetchError) throw new Error(`Erro ao recarregar despesa: ${fetchError.message}`);
     return mapExpense(fullExpense as DbExpense);
+  }
+
+  async updateExpense(expenseId: string, input: UpdateExpenseInput): Promise<Expense> {
+    const supabase = getSupabaseBrowserClient();
+    const { data: currentRaw, error: currentError } = await supabase
+      .from("expenses")
+      .select("*, suppliers(name), expense_installments(*)")
+      .eq("id", expenseId)
+      .single();
+
+    if (currentError) throw new Error(`Lançamento não encontrado: ${currentError.message}`);
+    const current = mapExpense(currentRaw as DbExpense);
+
+    const payload: Record<string, unknown> = {};
+    if (input.phaseId !== undefined) payload.phase_id = input.phaseId;
+    if (input.description !== undefined) payload.description = input.description.trim();
+    if (input.category !== undefined) payload.category = input.category;
+    if (input.expenseDate !== undefined) payload.expense_date = input.expenseDate;
+    if (input.paymentMethod !== undefined) payload.payment_method = input.paymentMethod;
+    if (input.notes !== undefined) payload.notes = input.notes.trim() || null;
+
+    if (input.supplierName !== undefined) {
+      const trimmedSupplier = input.supplierName.trim();
+      if (trimmedSupplier.length >= 2) {
+        const { data: existingSupplier } = await supabase
+          .from("suppliers")
+          .select("id")
+          .eq("project_id", current.projectId)
+          .ilike("name", trimmedSupplier)
+          .limit(1)
+          .maybeSingle();
+
+        if (existingSupplier) {
+          payload.supplier_id = existingSupplier.id;
+        } else {
+          const { data: createdSupplier } = await supabase
+            .from("suppliers")
+            .insert({
+              project_id: current.projectId,
+              name: trimmedSupplier,
+              category:
+                (input.category ?? current.category) === "mao_de_obra"
+                  ? "mao_de_obra"
+                  : "material",
+            })
+            .select("id")
+            .single();
+          payload.supplier_id = createdSupplier?.id ?? null;
+        }
+      } else {
+        payload.supplier_id = null;
+      }
+    }
+
+    if (input.removeReceipt) {
+      payload.receipt_url = null;
+    }
+
+    if (input.receiptFile) {
+      const optimized = await compressImageFile(input.receiptFile);
+      const sanitizedName = optimized.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const storagePath = `${current.projectId}/${Date.now()}-${sanitizedName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("receipts")
+        .upload(storagePath, optimized, { upsert: false });
+
+      if (uploadError) {
+        throw new Error(`Erro ao enviar comprovante: ${uploadError.message}`);
+      }
+      payload.receipt_url = storagePath;
+    }
+
+    if (input.totalAmount !== undefined) {
+      const nextTotal = roundMoney(input.totalAmount);
+      payload.total_amount = nextTotal;
+      if (nextTotal !== current.totalAmount && current.installments.length > 0) {
+        const rebalanced = rebalanceInstallmentsAmount(current.installments, nextTotal);
+        for (const inst of rebalanced) {
+          await supabase
+            .from("expense_installments")
+            .update({ amount: inst.amount })
+            .eq("id", inst.id);
+        }
+      }
+    }
+
+    const { error: updateError } = await supabase
+      .from("expenses")
+      .update(payload)
+      .eq("id", expenseId);
+
+    if (updateError) throw new Error(`Erro ao atualizar lançamento: ${updateError.message}`);
+
+    const { data: refreshed, error: refreshError } = await supabase
+      .from("expenses")
+      .select("*, suppliers(name), expense_installments(*)")
+      .eq("id", expenseId)
+      .single();
+
+    if (refreshError) throw new Error(`Erro ao recarregar lançamento: ${refreshError.message}`);
+    return mapExpense(refreshed as DbExpense);
   }
 
   async deleteExpense(expenseId: string): Promise<void> {
@@ -861,11 +970,12 @@ export class SupabaseObraRepository implements ObraRepository {
     const uploadedPhotos: DiaryPhoto[] = [];
     if (input.photoFiles && input.photoFiles.length > 0) {
       for (const file of input.photoFiles) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const optimized = await compressImageFile(file);
+        const safeName = optimized.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = `${projectId}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("obra-photos")
-          .upload(path, file, { upsert: false });
+          .upload(path, optimized, { upsert: false });
 
         if (uploadError) {
           throw new Error(`Erro ao enviar foto da obra: ${uploadError.message}`);
@@ -873,7 +983,7 @@ export class SupabaseObraRepository implements ObraRepository {
         uploadedPhotos.push({
           id: path,
           url: path,
-          caption: file.name.replace(/\.[^.]+$/, ""),
+          caption: optimized.name.replace(/\.[^.]+$/, ""),
         });
       }
     }

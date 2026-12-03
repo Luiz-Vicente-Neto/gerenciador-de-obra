@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateFinancialSummary,
+  calculateMonthlyCashflow,
   deriveExpenseStatus,
   generateInstallments,
+  rebalanceInstallmentsAmount,
   roundMoney,
 } from "@/lib/domain/finance";
 import { buildExpensesCsv } from "@/lib/domain/csv";
@@ -172,5 +174,71 @@ describe("Regras financeiras do ObraTrack", () => {
     const csv = buildExpensesCsv(expenses, phases);
     expect(csv.startsWith("\uFEFFData;Descrição;Fase da Obra")).toBe(true);
     expect(csv).toContain("15/03/2026;Cimento CP-II (40 sacos);Fundação;Material;Depósito Bom Preço;PIX;Pago;1480,50;1480,50;0,00;1/1;Entregue no lote");
+  });
+
+  it("calcula fluxo de caixa mensal agrupando pago e a vencer por mês", () => {
+    const expenses: Expense[] = [
+      {
+        id: "e-1",
+        projectId: "proj-1",
+        phaseId: null,
+        supplierName: "Fornecedor X",
+        description: "Telhas",
+        category: "material",
+        totalAmount: 9000,
+        expenseDate: "2026-03-10",
+        paymentMethod: "boleto",
+        status: "parcial",
+        receiptUrl: null,
+        receiptName: null,
+        notes: "",
+        installments: generateInstallments({
+          expenseId: "e-1",
+          totalAmount: 9000,
+          paymentMode: "parcelado",
+          installmentsCount: 3,
+          expenseDate: "2026-03-10",
+          firstDueDate: "2026-03-10",
+          firstInstallmentPaid: true,
+        }),
+        createdAt: "2026-03-10T10:00:00Z",
+      },
+    ];
+
+    const cashflow = calculateMonthlyCashflow(expenses, "2026-03-20");
+    expect(cashflow).toHaveLength(3);
+    expect(cashflow[0]).toMatchObject({
+      monthKey: "2026-03",
+      label: "mar/2026",
+      paidAmount: 3000,
+      pendingAmount: 0,
+      isCurrentMonth: true,
+    });
+    expect(cashflow[1]).toMatchObject({
+      monthKey: "2026-04",
+      label: "abr/2026",
+      paidAmount: 0,
+      pendingAmount: 3000,
+      isCurrentMonth: false,
+    });
+  });
+
+  it("rebalanceia parcelas existentes ao editar o valor total mantendo datas e status", () => {
+    const original = generateInstallments({
+      expenseId: "e-1",
+      totalAmount: 1000,
+      paymentMode: "parcelado",
+      installmentsCount: 3,
+      expenseDate: "2026-03-01",
+      firstDueDate: "2026-03-01",
+      firstInstallmentPaid: true,
+    });
+
+    const rebalanced = rebalanceInstallmentsAmount(original, 1500.01);
+    expect(rebalanced[0].amount).toBe(500);
+    expect(rebalanced[1].amount).toBe(500);
+    expect(rebalanced[2].amount).toBe(500.01);
+    expect(rebalanced[0].status).toBe("pago");
+    expect(rebalanced[1].status).toBe("pendente");
   });
 });

@@ -7,6 +7,7 @@ import type {
   ExpenseInstallment,
   ExpenseStatus,
   FinancialSummary,
+  MonthlyCashflowPoint,
   Phase,
   PhaseFinancialSummary,
   Project,
@@ -101,6 +102,109 @@ function diffDaysISO(fromISO: string, toISO: string): number {
   const from = new Date(`${fromISO.slice(0, 10)}T00:00:00Z`).getTime();
   const to = new Date(`${toISO.slice(0, 10)}T00:00:00Z`).getTime();
   return Math.round((to - from) / (1000 * 60 * 60 * 24));
+}
+
+const PT_BR_MONTHS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+export function formatMonthKeyBR(monthKey: string): string {
+  const [year, monthStr] = monthKey.split("-");
+  const idx = Number(monthStr) - 1;
+  if (!year || idx < 0 || idx > 11) return monthKey;
+  return `${PT_BR_MONTHS[idx]}/${year}`;
+}
+
+/**
+ * Agrupa o fluxo de caixa (desembolso realizado + parcelas futuras a vencer) mês a mês.
+ */
+export function calculateMonthlyCashflow(
+  expenses: Expense[],
+  referenceDateISO: string = getTodayISO()
+): MonthlyCashflowPoint[] {
+  const currentMonthKey = referenceDateISO.slice(0, 7);
+  const buckets = new Map<
+    string,
+    { paidAmount: number; pendingAmount: number; installmentsCount: number }
+  >();
+
+  for (const expense of expenses) {
+    if (expense.installments.length === 0) {
+      const monthKey = expense.expenseDate.slice(0, 7);
+      const current = buckets.get(monthKey) ?? {
+        paidAmount: 0,
+        pendingAmount: 0,
+        installmentsCount: 0,
+      };
+      if (expense.status === "pago") {
+        current.paidAmount = roundMoney(current.paidAmount + expense.totalAmount);
+      } else {
+        current.pendingAmount = roundMoney(current.pendingAmount + expense.totalAmount);
+      }
+      current.installmentsCount += 1;
+      buckets.set(monthKey, current);
+      continue;
+    }
+
+    for (const inst of expense.installments) {
+      const refDate = inst.status === "pago" && inst.paidAt ? inst.paidAt : inst.dueDate;
+      const monthKey = refDate.slice(0, 7);
+      const current = buckets.get(monthKey) ?? {
+        paidAmount: 0,
+        pendingAmount: 0,
+        installmentsCount: 0,
+      };
+      if (inst.status === "pago") {
+        current.paidAmount = roundMoney(current.paidAmount + inst.amount);
+      } else {
+        current.pendingAmount = roundMoney(current.pendingAmount + inst.amount);
+      }
+      current.installmentsCount += 1;
+      buckets.set(monthKey, current);
+    }
+  }
+
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([monthKey, data]) => ({
+      monthKey,
+      label: formatMonthKeyBR(monthKey),
+      paidAmount: data.paidAmount,
+      pendingAmount: data.pendingAmount,
+      totalAmount: roundMoney(data.paidAmount + data.pendingAmount),
+      installmentsCount: data.installmentsCount,
+      isCurrentMonth: monthKey === currentMonthKey,
+    }));
+}
+
+/**
+ * Recalcula proporcionalmente os valores das parcelas existentes quando o valor total é editado,
+ * preservando o status e as datas de cada parcela com ajuste de centavos na última.
+ */
+export function rebalanceInstallmentsAmount(
+  installments: ExpenseInstallment[],
+  newTotalAmount: number
+): ExpenseInstallment[] {
+  if (installments.length === 0) return [];
+  const count = installments.length;
+  const baseAmount = Math.floor((newTotalAmount / count) * 100) / 100;
+  const remainder = roundMoney(newTotalAmount - baseAmount * count);
+
+  return installments.map((inst, index) => ({
+    ...inst,
+    amount: index === count - 1 ? roundMoney(baseAmount + remainder) : baseAmount,
+  }));
 }
 
 /**
@@ -198,6 +302,8 @@ export function calculateFinancialSummary(
 
   upcomingInstallments.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
+  const monthlyCashflow = calculateMonthlyCashflow(expenses, referenceDateISO);
+
   return {
     totalBudget,
     totalCommitted,
@@ -209,5 +315,6 @@ export function calculateFinancialSummary(
     phaseBreakdown,
     categoryBreakdown,
     upcomingInstallments,
+    monthlyCashflow,
   };
 }

@@ -15,6 +15,7 @@ import type {
   Project,
   ProjectMember,
   Supplier,
+  UpdateExpenseInput,
   UpdateMaterialInput,
   UpdatePhaseInput,
   UpdateProjectInput,
@@ -32,6 +33,7 @@ export interface ObraRepository {
   deletePhase(phaseId: string): Promise<void>;
   listExpenses(projectId: string): Promise<Expense[]>;
   createExpense(projectId: string, input: CreateExpenseInput): Promise<Expense>;
+  updateExpense(expenseId: string, input: UpdateExpenseInput): Promise<Expense>;
   deleteExpense(expenseId: string): Promise<void>;
   toggleInstallmentPaid(expenseId: string, installmentId: string, paid: boolean): Promise<Expense>;
   getReceiptUrl(receiptUrlOrPath: string): Promise<string | null>;
